@@ -1,0 +1,35 @@
+/* Scales from a 5" tablet (800 x 600) to a 14" one (2048 x 1960 and more): sizes follow the screen. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; color: #fff;
+  font-family: "Bahnschrift", "Segoe UI", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+
+/* ---- viewer: the picture as large as fits, centred, black around it */
+body.viewer { overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+#screen { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
+  object-fit: contain; display: block; image-rendering: auto; }
+#status { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 0.8em 1.2em;
+  font-size: clamp(16px, 2.6vmin, 30px); color: #a0bcd0; background: rgba(24, 38, 54, 0.92);
+  border: 1px solid #5adcff; border-radius: 0.5em; text-align: center; max-width: 90vw; }
+#status.corner { left: auto; top: auto; right: 1vmin; bottom: 1vmin; transform: none; padding: 0.3em 0.6em;
+  font-size: clamp(12px, 1.8vmin, 20px); border-color: #ffc41e; color: #ffc41e; }
+#bar { position: fixed; left: 50%; bottom: max(2vmin, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2vmin; padding: 1.2vmin;
+  background: rgba(24, 38, 54, 0.94); border: 1px solid #5adcff; border-radius: 1.2vmin; max-width: 96vw; }
+#bar[hidden], #status[hidden] { display: none; }
+#bar form { margin: 0; }
+#bar button, .login button { font: inherit; font-size: clamp(15px, 2.4vmin, 28px); color: #fff; background: #18263a;
+  border: 1px solid #5adcff; border-radius: 0.4em; padding: 0.55em 0.9em; min-height: 44px; cursor: pointer; }
+#bar button:active, .login button:active { background: #5adcff; color: #000; }
+
+/* ---- login */
+body.login { display: flex; align-items: center; justify-content: center; min-height: 100%; padding: 4vmin; }
+.login main { width: min(92vw, 34em); font-size: clamp(16px, 2.6vmin, 28px); text-align: center; }
+.login h1 { color: #5adcff; font-size: 1.6em; margin: 0 0 0.4em; letter-spacing: 0.05em; }
+.login p { color: #a0bcd0; margin: 0 0 1.2em; }
+.login form { display: flex; flex-direction: column; gap: 0.8em; }
+.login input { font: inherit; font-size: 2em; letter-spacing: 0.2em; text-align: center; padding: 0.3em 0.4em;
+  color: #fff; background: #18263a; border: 1px solid #5adcff; border-radius: 0.3em; width: 100%; }
+.login input:focus { outline: 2px solid #5adcff; outline-offset: 2px; }
+.login .message { color: #ff5555; margin-top: 1em; }
+.login .message[hidden] { display: none; }
+kbd { border: 1px solid #a0bcd0; border-radius: 0.2em; padding: 0 0.3em; }

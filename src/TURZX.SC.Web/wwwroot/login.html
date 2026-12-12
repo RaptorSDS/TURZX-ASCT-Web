@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<title>TURZX SC Web – Anmelden</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body class="login">
+<main>
+  <h1>TURZX SC Web</h1>
+  <p>Token vom PC eingeben (im Fenster von TURZX SC Web Taste <kbd>N</kbd>).</p>
+  <form method="post" action="/login" autocomplete="off">
+    <input name="token" inputmode="numeric" autocomplete="one-time-code" maxlength="9"
+           placeholder="0000 0000" aria-label="Token (8 Ziffern)" autofocus required>
+    <button type="submit">Anmelden</button>
+  </form>
+  <p class="message" {{hidden}}>{{message}}</p>
+</main>
+</body>
+</html>

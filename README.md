@@ -1,0 +1,150 @@
+# TURZX SC Web
+
+**Star Citizen auf dem Tablet.** Ein kleines Windows-Konsolenprogramm, das die lokale Star-Citizen-Telemetrie
+liest, daraus das Cockpit-Dashboard von [TURZX SC Mini](https://github.com/RaptorSDS/TURZX-SC-Mini) malt und es
+als Webseite an Tablets **im eigenen Heimnetz** schickt: geschützt mit 8-stelligen Tokens, die man am PC per
+Taste erzeugt und wieder löscht.
+
+Erstellt von **Tobias ([@RaptorSDS](https://github.com/RaptorSDS))**. Nur für nicht-kommerzielle Nutzung,
+siehe [Lizenz](#lizenz).
+
+> Inoffizielles Fan-Projekt. Nicht verbunden mit Cloud Imperium Games oder Roberts Space Industries.
+> Star Citizen® ist eine Marke von Cloud Imperium Rights LLC.
+
+## Funktionen
+
+- Telemetrie (gRPC, `127.0.0.1:2942`) → Dashboard → Browser im WLAN, kein App-Install auf dem Tablet
+- Bild wird in der echten Auflösung des Tablets gemalt (1x bis 6x): scharf vom 5"-Tablet (800 × 600) bis zum 14"-Tablet (2048 × 1960)
+- Pro Tablet wählbar: **Beides**, nur **Schiff** oder nur **Spieler**
+- Nur Geräte aus dem eigenen Subnetz, Token-Anmeldung, höchstens 3 Tablets gleichzeitig
+- Läuft neben TURZX SC Mini, braucht kein Display am PC
+
+![Anmeldung auf dem Tablet](docs/vorschau-login.png)
+
+## Download
+
+Fertige Programme gibt es unter **[Releases](../../releases/latest)**:
+
+| Datei | Inhalt |
+| --- | --- |
+| `TURZX-SC-Web-…-win-x64.zip` | EXE + DLLs + `ships`, braucht die [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
+| `TURZX-SC-Web-…-win-x64-standalone.zip` | eine EXE + `ships`, läuft ohne installiertes .NET |
+
+Entpacken und `TURZX.SC.Web.exe` starten.
+
+## Star Citizen vorbereiten
+
+Die Telemetrie-Schnittstelle des Spiels ist standardmäßig aus. `TURZX.SC.Web.exe --enable "…\StarCitizen\LIVE"`
+schaltet sie ein, oder von Hand:
+
+- **4.x:** Benutzer-Umgebungsvariable `GRPC_CLIENT_SERVER_ENABLED=true` setzen
+- **5.x:** in `LIVE\user.cfg` die Zeile `server.game.telemetry.enabled = 1` eintragen
+
+Danach Star Citizen neu starten. Werte kommen erst, wenn die Figur gespawnt ist.
+
+## Start
+
+```
+TURZX.SC.Web.exe                     Port 8650, 4 Token-Plätze, max. 3 Tablets gleichzeitig
+TURZX.SC.Web.exe --port 8651 --clients 2 --tokens 3 --no-stars
+TURZX.SC.Web.exe --enable "D:\StarCitizen\LIVE"     Telemetrie im Spiel einschalten (wie bei der Mini)
+```
+
+Das Fenster zeigt die Adresse(n) für das Tablet, z. B. `http://192.168.1.20:8650/`. Spieladresse (`Target`,
+`GameLog`) wird aus den Einstellungen der Mini übernommen (`%APPDATA%\TURZX.SC.Mini\settings.json`), sonst
+`--target` / `--gamelog`.
+
+### Tasten im Fenster
+
+| Taste | Wirkung |
+| --- | --- |
+| **N** | neuen 8-stelligen Token im nächsten freien Platz erzeugen |
+| **1 – 4** | Token in diesem Platz löschen (mit J bestätigen); das Tablet ist sofort abgemeldet |
+| **L** | Adresse, erlaubtes Subnetz und Token-Liste neu anzeigen |
+| **Q** / Esc / Strg+C | beenden |
+
+## Sicherheit
+
+* **Nur das eigene Subnetz:** Verbindungen von Adressen außerhalb der Netze der eigenen Netzwerkkarten
+  (z. B. `192.168.1.0/24`) werden ohne Antwort geschlossen. Der PC selbst (`localhost`) darf auch.
+* **Token:** bis zu 4 Plätze, je 8 Ziffern, per Taste **N** erzeugt. Auf dem Tablet einmal eingeben; danach
+  bleibt das Tablet angemeldet (Cookie), auch nach Neustart von PC oder Programm, **bis der Token im Fenster
+  gelöscht wird**. Ein Token gehört zu einem Tablet: wird er auf einem zweiten eingegeben, wird das erste abgemeldet.
+* **Höchstens 3 Tablets gleichzeitig** (`--clients`). Ein viertes bekommt „Es schauen schon 3 Tablets zu“.
+* 5 falsche Tokens von einer Adresse sperren sie 1 min (danach länger), mehr als 20 Fehlversuche pro Minute
+  sperren alle Anmeldungen für diese Minute.
+* Gespeichert in `%APPDATA%\TURZX.SC.Web\tokens.json` (Tokens und nur ein Hash der Tablet-Sitzung).
+* Es ist einfaches HTTP ohne Verschlüsselung: für das Heimnetz gedacht, nicht fürs Internet / Port-Weiterleitung.
+
+### Windows-Firewall
+
+Beim ersten Start fragt Windows nach dem Zugriff: **Private Netzwerke** erlauben. Oder per Admin-Konsole
+eine Regel nur für das lokale Subnetz:
+
+```
+netsh advfirewall firewall add rule name="TURZX SC Web" dir=in action=allow protocol=TCP localport=8650 remoteip=localsubnet profile=private
+```
+
+## Auf dem Tablet
+
+Adresse im Browser öffnen, Token eingeben, fertig. Das Bild wird **in der echten Auflösung des Tablets**
+gemalt (1x = 320 x 480 bis 6x = 1920 x 2880), also scharf vom 5"-Tablet (800 x 600) bis zum 14"-Tablet
+(2048 x 1960). Jedes Tablet wählt seine **Ansicht**:
+
+| Ansicht | Inhalt |
+| --- | --- |
+| **Beides** | wie TURZX SC Mini: Querformat-Tablet → Schiff links, Pilot rechts; hochkant → Schiff oben, Pilot unten |
+| **Schiff** | nur der Schiffsteil (Geschwindigkeit, Höhe, Kurs, Treibstoff, Schild, Hülle, Status, Warnungen) |
+| **Spieler** | nur der Pilotteil (aUEC, Gesundheit, O2, Essen, Wasser, Temperatur, Puls, Luft, Ereignisse) |
+
+Ist das Spiel aus oder im Menü, zeigen alle Ansichten den Offline-Bildschirm.
+
+Antippen zeigt Knöpfe: **Ansicht** (Beides / Schiff / Spieler), **Vollbild**, **Ausrichtung** (Auto / Hochkant / Quer), **Schärfe** (hoch / mittel =
+weniger Daten für schwaches WLAN), **Abmelden**. Tipp: „Zum Startbildschirm hinzufügen“ öffnet die Seite
+ohne Browserleiste. Display-an-lassen klappt im Browser ohne HTTPS meist nicht: in den Tablet-Einstellungen
+die Bildschirm-Zeitsperre hochsetzen.
+
+## Selbst bauen
+
+Voraussetzung: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+```powershell
+dotnet publish src\TURZX.SC.Web -c Release -o out\framework
+dotnet publish src\TURZX.SC.Web -c Release -p:SelfContained=true -p:PublishSingleFile=true -o out\standalone
+```
+
+Der Ordner `ships` gehört neben die EXE. Ein GitHub-Release baut beide ZIPs automatisch
+(`.github/workflows/release.yml`).
+
+## Projektaufbau
+
+| Ordner | Inhalt |
+| --- | --- |
+| `src/TURZX.SC.Web` | Konsole, Token-Verwaltung, Subnetz-Filter, kleiner HTTP-Server, Bild-Erzeugung, Webseiten (`wwwroot`) |
+| `src/Shared/Telemetry` | gRPC-Telemetrie, Werte, Dashboard-Zeichnung, Schiffsbilder-Auswahl, Sterne (wie TURZX SC Mini) |
+| `ships` | Schiffsklassen-Bilder und Zuordnung `ship-kinds.json` |
+
+## Quellen und Danksagung
+
+- **sc-telemetry-api** von SpartanWolf723 ([github.com/SpartanWolf723/sc-telemetry-api](https://github.com/SpartanWolf723/sc-telemetry-api)):
+  Beschreibung der Star-Citizen-Telemetrie (`sc_telemetry_v1.proto`); Schnittstelle und Feldnamen stammen von
+  Cloud Imperium Games.
+- **Star Citizen Wiki API** ([api.star-citizen.wiki](https://api.star-citizen.wiki), [StarCitizenWiki](https://github.com/StarCitizenWiki)):
+  Liste aller Schiffe und Fahrzeuge für `ships/ship-kinds.json`.
+- NuGet-Pakete: Grpc.Net.Client und Grpc.Tools (Apache 2.0), Google.Protobuf (BSD-3-Clause),
+  System.Drawing.Common (MIT).
+
+Vollständige Hinweise und Lizenztexte der Fremdteile: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+## Lizenz
+
+Copyright © 2026 Tobias ([@RaptorSDS](https://github.com/RaptorSDS)).
+
+Dieses Projekt steht unter der **[PolyForm Noncommercial License 1.0.0](LICENSE)**:
+
+- ✅ privat nutzen, ändern, weitergeben, für Hobby, Bildung, Forschung und gemeinnützige Zwecke
+- ✅ Bedingung: der Hinweis auf den Ersteller (`Required Notice` in [LICENSE](LICENSE)) muss bei jeder Weitergabe erhalten bleiben
+- ❌ keine kommerzielle Nutzung (z. B. Verkauf, Beilage zu verkaufter Hardware, Einbau in kommerzielle Produkte)
+
+Für eine kommerzielle Nutzung bitte vorher den Ersteller fragen. Übernommene Teile von Dritten behalten ihre
+eigene Lizenz (siehe [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)).

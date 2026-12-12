@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    TURZX SC Web: the Star Citizen screen of TURZX SC Mini as a web page for tablets in the same network.
+      dotnet publish src/TURZX.SC.Web -c Release
+          exe + DLLs + ships\ (needs the .NET 10 Runtime)
+      dotnet publish src/TURZX.SC.Web -c Release -p:SelfContained=true -p:PublishSingleFile=true
+          one exe (runs without .NET) + ships\
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile Condition="'$(PublishSingleFile)' == 'true'">true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+    <AllowedReferenceRelatedFileExtensions>.none</AllowedReferenceRelatedFileExtensions>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>TURZX.SC.Web</AssemblyName>
+    <RootNamespace>TURZX.StarCitizen.Web</RootNamespace>
+    <ApplicationIcon>sc-web.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Star Citizen telemetry, values, the dashboard and the stars: the same screen as TURZX SC Mini. -->
+    <Compile Include="../Shared/Telemetry/*.cs" Link="Shared/Telemetry/%(Filename)%(Extension)" />
+    <Protobuf Include="../Shared/Telemetry/Protos/sc_telemetry_v1.proto" GrpcServices="Client" Link="Protos/sc_telemetry_v1.proto" />
+    <!-- Ship pictures as a folder next to the exe (own pictures can be added there). -->
+    <None Include="../../ships/*.png;../../ships/ship-kinds.json;../../ships/README.txt" Link="ships/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="../../LICENSE;../../THIRD-PARTY-NOTICES.md" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <!-- The web pages (login, viewer, script, style) inside the exe. -->
+    <EmbeddedResource Include="wwwroot/*" LogicalName="web/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" Version="3.36.2" />
+    <PackageReference Include="Grpc.Net.Client" Version="2.85.0" />
+    <PackageReference Include="Grpc.Tools" Version="2.86.0" PrivateAssets="All" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.3" />
+  </ItemGroup>
+</Project>
