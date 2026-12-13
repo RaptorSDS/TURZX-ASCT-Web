@@ -15,6 +15,7 @@ internal static class Samples
         ("tablet-10-quer", 1920, 1200), ("tablet-10-hoch", 1200, 1920),
         ("tablet-14", 2048, 1960),
         ("turzx-4.6", 960, 320), ("turzx-5.2", 1280, 720),
+        ("turzx-4.6-hoch", 320, 960), ("turzx-5.2-hoch", 720, 1280),
     ];
 
     internal static Dictionary<string, object> Values() => new(StringComparer.OrdinalIgnoreCase)

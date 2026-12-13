@@ -96,8 +96,9 @@ netsh advfirewall firewall add rule name="TURZX SC Web" dir=in action=allow prot
 Adresse im Browser öffnen, Token eingeben, fertig. Das Bild wird **genau für den Bildschirm des Tablets**
 gemalt (echte Pixel, bis ca. 7 Megapixel) und das Layout richtet sich nach dessen Form: breit = Teile
 nebeneinander, hoch = untereinander, nichts wird gestreckt oder abgeschnitten. Scharf vom 5"-Tablet
-(800 x 600) bis zum 14"-Tablet (2048 x 1960), hochkant wie quer. Dasselbe Layout soll später auch auf die
-großen Turzx-Displays (4,6" 960 x 320, 5,2" 1280 x 720).
+(800 x 600) bis zum 14"-Tablet (2048 x 1960), hochkant wie quer. Dasselbe Layout zeigt
+[TURZX SC Mini](https://github.com/RaptorSDS/TURZX-SC-Mini) ab v1.4.0 auf den großen Turzx-USB-Displays
+(ab 4,6": 960 x 320, 5,2" 1280 x 720 usw.), quer oder hochkant.
 
 Jedes Tablet wählt seine **Ansicht**:
 
