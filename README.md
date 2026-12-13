@@ -19,7 +19,13 @@ siehe [Lizenz](#lizenz).
 - Nur Geräte aus dem eigenen Subnetz, Token-Anmeldung, höchstens 3 Tablets gleichzeitig
 - Läuft neben TURZX SC Mini, braucht kein Display am PC
 
-![Anmeldung auf dem Tablet](docs/vorschau-login.png)
+![Tablet quer, Ansicht Beides](docs/vorschau-tablet-quer.png)
+
+| Tablet hochkant | 5,2"-Format 1280 × 720 | Anmeldung |
+| --- | --- | --- |
+| ![hochkant](docs/vorschau-tablet-hoch.png) | ![1280 x 720](docs/vorschau-5.2-zoll.png) | ![Anmeldung](docs/vorschau-login.png) |
+
+Die Vorschaubilder malt GitHub Actions bei jedem Push mit Beispielwerten (Branch `previews`).
 
 ## Download
 
