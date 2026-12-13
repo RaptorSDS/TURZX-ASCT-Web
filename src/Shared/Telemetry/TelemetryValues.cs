@@ -53,6 +53,9 @@ internal static class TelemetryValues
             v["warnings"] = Warnings(a, 3);
             v["warnings_major"] = Warnings(a, 5);
             v["warnings_minor"] = Warnings(a, 3, 4);
+            // Each cockpit light on its own (0-2 off, 3 minor flashing, 4 minor, 5 major flashing, 6 major).
+            foreach ((string name, VehicleAnnunciator.Types.AnnunciatorState state) in Lights(a))
+                v["ann_" + name] = (long)state;
         }
         if (s.Power is { } p)
         {
@@ -68,6 +71,7 @@ internal static class TelemetryValues
             v["landed"] = fs.IsLanded;
             if (fs.HasGear) v["gear"] = Deployment(fs.Gear);
             if (fs.HasVtol) v["vtol"] = Deployment(fs.Vtol);
+            if (fs.HasTransformation) v["transform"] = Deployment(fs.Transformation);
         }
         if (flight.Settings is { } set)
         {
@@ -76,6 +80,8 @@ internal static class TelemetryValues
             if (set.IfcsGSafe is { } g) v["gsafe"] = g.Active;
             if (set.IfcsEsp is { } e) v["esp"] = e.Active;
             if (set.IfcsSpeedLimiter is { } l) v["limiter"] = l.Active;
+            if (set.IfcsGravityCompensation is { } gc) v["gcomp"] = gc.Active;
+            v["light_amp"] = set.FlightLightAmplification;
         }
         if (flight.Instruments is { } i)
         {
@@ -98,6 +104,11 @@ internal static class TelemetryValues
     {
         if (w is null) return;
         if (!string.IsNullOrEmpty(w.PresetName)) v["preset"] = w.PresetName;
+        if (w.Settings is { } ws)
+        {
+            v["gimbals"] = ws.GimbalsLocked;
+            v["staggered"] = ws.StaggeredFire;
+        }
         if (w.Weapons.Count > 0)
         {
             v["guns_ready"] = (long)w.Weapons.Count(x => x.ReadyToFire);
@@ -171,15 +182,17 @@ internal static class TelemetryValues
     /// Short names of the cockpit warning lights in the given state range, e.g. "QDRV SHLD".
     /// States: 3/4 = minor (amber, e.g. weapons locked in an armistice zone), 5/6 = major (red).
     /// </summary>
-    private static string Warnings(VehicleAnnunciator a, int from, int to = 6)
-    {
-        var lights = new (string Name, VehicleAnnunciator.Types.AnnunciatorState State)[]
-        {
-            ("PWR", a.Pwr), ("WPN", a.Wpn), ("THR", a.Thr), ("SHLD", a.Shld), ("COOL", a.Cool),
-            ("QDRV", a.Qdrv), ("RADR", a.Radr), ("PROX", a.Prox), ("HIT", a.Hit), ("MISL", a.Misl),
-        };
-        return string.Join(' ', lights.Where(l => (int)l.State >= from && (int)l.State <= to).Select(l => l.Name));
-    }
+    private static string Warnings(VehicleAnnunciator a, int from, int to = 6) =>
+        string.Join(' ', Lights(a).Where(l => (int)l.State >= from && (int)l.State <= to).Select(l => l.Name));
+
+    /// <summary>The cockpit warning lights in cockpit order.</summary>
+    public static readonly string[] LightNames = ["PWR", "WPN", "THR", "SHLD", "COOL", "QDRV", "RADR", "PROX", "HIT", "MISL"];
+
+    private static (string Name, VehicleAnnunciator.Types.AnnunciatorState State)[] Lights(VehicleAnnunciator a) =>
+    [
+        ("PWR", a.Pwr), ("WPN", a.Wpn), ("THR", a.Thr), ("SHLD", a.Shld), ("COOL", a.Cool),
+        ("QDRV", a.Qdrv), ("RADR", a.Radr), ("PROX", a.Prox), ("HIT", a.Hit), ("MISL", a.Misl),
+    ];
 
     public static string EventName(GameEvent.Types.GameEventType type) => type switch
     {

@@ -8,10 +8,10 @@ namespace TURZX.StarCitizen.Web;
 /// <summary>What a tablet shows: the whole SC Mini screen, only the ship or only the player.</summary>
 internal enum View { Both, Ship, Player }
 
-/// <summary>The current screen as PNG for one view, orientation and size; null while it is not drawn yet.</summary>
+/// <summary>The current screen as PNG for one view and pixel size; null while it is not drawn yet.</summary>
 internal interface IFrameSource
 {
-    (byte[] Png, string ETag)? Get(View view, bool wide, float scale);
+    (byte[] Png, string ETag)? Get(View view, int width, int height);
 }
 
 /// <summary>
@@ -175,10 +175,9 @@ internal sealed class WebServer
                 (TokenStore.Access access, _) = tokens.Check(session, ip);
                 if (access == TokenStore.Access.Unknown) return Text(401, "Bitte anmelden.");
                 if (access == TokenStore.Access.Full) return Text(503, "Schon genug Tablets verbunden.");
-                bool wide = r.Query.GetValueOrDefault("o") == "wide";
+                (int width, int height) = SnapSize(r.Query.GetValueOrDefault("w"), r.Query.GetValueOrDefault("h"));
                 View view = r.Query.GetValueOrDefault("v") switch { "ship" => View.Ship, "player" => View.Player, _ => View.Both };
-                float scale = SnapScale(r.Query.GetValueOrDefault("s"));
-                (byte[] Png, string ETag)? frame = WaitForFrame(view, wide, scale);
+                (byte[] Png, string ETag)? frame = WaitForFrame(view, width, height);
                 if (frame is null) return Text(503, "Bild wird gemalt.") with { Extra = new() { ["Retry-After"] = "1" } };
                 string etag = frame.Value.ETag;
                 var extra = new Dictionary<string, string> { ["ETag"] = etag, ["Cache-Control"] = "no-cache, private" };
@@ -196,20 +195,30 @@ internal sealed class WebServer
         }
     }
 
-    /// <summary>Picture size steps of 0.5 from 1x (320 x 480) to 6x (1920 x 2880): enough for a 14" tablet, never a huge bitmap.</summary>
-    internal static float SnapScale(string? s)
+    /// <summary>
+    /// The picture size the tablet asked for (its screen in real pixels), in steps of 8 pixels, from 160 up to
+    /// 3200 a side and at most about 7 megapixels (a 14" tablet is 2048 x 1960 = 4 MP).
+    /// </summary>
+    internal static (int Width, int Height) SnapSize(string? w, string? h)
     {
-        if (!float.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v) || float.IsNaN(v))
-            v = 2;
-        return Math.Clamp(MathF.Ceiling(v * 2) / 2, 1, 6);
+        static int Parse(string? s, int fallback) => int.TryParse(s, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int v) ? v : fallback;
+        int width = Math.Clamp(Parse(w, 800), 160, 3200), height = Math.Clamp(Parse(h, 600), 160, 3200);
+        double area = (double)width * height, max = 7_000_000;
+        if (area > max)
+        {
+            double f = Math.Sqrt(max / area);
+            width = (int)(width * f);
+            height = (int)(height * f);
+        }
+        return (Math.Max(160, width / 8 * 8), Math.Max(160, height / 8 * 8));
     }
 
-    /// <summary>A new size or orientation is drawn by the next tick of the render loop: wait for it a little.</summary>
-    private (byte[] Png, string ETag)? WaitForFrame(View view, bool wide, float scale)
+    /// <summary>A new size or view is drawn by the next tick of the render loop: wait for it a little.</summary>
+    private (byte[] Png, string ETag)? WaitForFrame(View view, int width, int height)
     {
         for (int i = 0; i < 30; i++)
         {
-            if (frames.Get(view, wide, scale) is { } f) return f;
+            if (frames.Get(view, width, height) is { } f) return f;
             Thread.Sleep(100);
         }
         return null;

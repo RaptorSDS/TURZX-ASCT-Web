@@ -1,33 +1,23 @@
-// TURZX SC Web viewer: asks the PC once a second for the screen, in exactly the size this tablet shows it.
+// TURZX SC Web viewer: asks the PC once a second for the screen, drawn for exactly this tablet's screen.
 "use strict";
 (() => {
   const img = document.getElementById("screen");
   const status = document.getElementById("status");
   const bar = document.getElementById("bar");
-  const turnButton = document.getElementById("turn");
   const sharpButton = document.getElementById("sharp");
-  const SIZE = { tall: [320, 480], wide: [480, 320], ship: [320, 320], player: [240, 320] };
   const VIEW = ["both", "ship", "player"], VIEW_TEXT = { both: "Beides", ship: "Schiff", player: "Spieler" };
   const viewButton = document.getElementById("view");
   let view = VIEW.includes(localStorage.getItem("view")) ? localStorage.getItem("view") : "both";
-  const TURN = ["auto", "tall", "wide"], TURN_TEXT = { auto: "Auto", tall: "Hochkant", wide: "Quer" };
   const SHARP = ["high", "medium"], SHARP_TEXT = { high: "hoch", medium: "mittel" };
-  let turn = TURN.includes(localStorage.getItem("turn")) ? localStorage.getItem("turn") : "auto";
   let sharp = SHARP.includes(localStorage.getItem("sharp")) ? localStorage.getItem("sharp") : "high";
   let etag = "", url = "", timer = 0, failures = 0, busy = false, barTimer = 0;
 
-  function orientation() {
-    if (turn !== "auto") return turn;
-    return window.innerWidth > window.innerHeight ? "wide" : "tall";
-  }
-
-  // Picture scale so that one picture pixel is one screen pixel (sharp text); "mittel" halves the data.
-  function scale(o) {
-    const [w, h] = SIZE[view === "both" ? o : view];
+  // The picture is drawn for exactly this screen (real pixels): sharp, and the layout fits its shape.
+  // "mittel" asks for a smaller picture (less data on weak Wi-Fi); the browser scales it up.
+  function size() {
     const dpr = window.devicePixelRatio || 1;
-    let s = Math.min(window.innerWidth * dpr / w, window.innerHeight * dpr / h);
-    if (sharp === "medium") s *= 0.6;
-    return Math.max(1, Math.min(6, s)).toFixed(2);
+    const f = sharp === "medium" ? 0.6 : 1;
+    return [Math.round(window.innerWidth * dpr * f), Math.round(window.innerHeight * dpr * f)];
   }
 
   function show(text, corner) {
@@ -43,8 +33,8 @@
     clearTimeout(timer);
     let wait = 1000;
     try {
-      const o = orientation();
-      const response = await fetch(`/frame.png?v=${view}&o=${o}&s=${scale(o)}`, { cache: "no-cache", credentials: "same-origin" });
+      const [w, h] = size();
+      const response = await fetch(`/frame.png?v=${view}&w=${w}&h=${h}`, { cache: "no-cache", credentials: "same-origin" });
       if (response.status === 401) { location.reload(); return; }
       if (response.status === 503) {
         const text = await response.text();
@@ -99,20 +89,6 @@
     view = VIEW[(VIEW.indexOf(view) + 1) % VIEW.length];
     localStorage.setItem("view", view);
     viewButton.textContent = "Ansicht: " + VIEW_TEXT[view];
-    again();
-  });
-  turnButton.textContent = "Ausrichtung: " + TURN_TEXT[turn];
-  turnButton.addEventListener("click", () => {
-    turn = TURN[(TURN.indexOf(turn) + 1) % TURN.length];
-    localStorage.setItem("turn", turn);
-    viewButton.textContent = "Ansicht: " + VIEW_TEXT[view];
-  viewButton.addEventListener("click", () => {
-    view = VIEW[(VIEW.indexOf(view) + 1) % VIEW.length];
-    localStorage.setItem("view", view);
-    viewButton.textContent = "Ansicht: " + VIEW_TEXT[view];
-    again();
-  });
-  turnButton.textContent = "Ausrichtung: " + TURN_TEXT[turn];
     again();
   });
   sharpButton.textContent = "Schärfe: " + SHARP_TEXT[sharp];

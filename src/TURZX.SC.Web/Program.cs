@@ -27,6 +27,7 @@ internal static class Program
                 case "--gamelog": gameLog = Next(); break;
                 case "--no-stars": stars = false; break;
                 case "--enable": return Setup.Enable(Next() ?? "");
+                case "--render-samples": return Samples.Render(Next() ?? "samples");
                 case "-h" or "--help" or "/?":
                     Console.WriteLine("""
                         TURZX SC Web: der Star-Citizen-Bildschirm der SC Mini als Webseite fürs Tablet (gleiches Netz).
