@@ -39,7 +39,8 @@ internal static class Program
                           TURZX.SC.Web.exe --enable <StarCitizen\LIVE>   Telemetrie im Spiel einschalten
 
                         --network: erlaubte Netze (z. B. "192.168.1.0/24, 192.168.2.0/24" oder "auto" = Netze der
-                        Netzwerkkarten). Nur private Netze; Internet-Adressen, 127.x und localhost werden abgelehnt.
+                        Netzwerkkarten). Nur private Netze; Internet-Adressen und localhost werden abgelehnt.
+                        127.0.0.1 (dieser PC selbst) darf immer.
 
                         Tasten im Fenster: N = neuer Token, 1-9 = Token löschen, S = Netz einstellen, L = Liste, Q = Beenden
                         """);
@@ -150,7 +151,7 @@ internal static class Program
             Console.WriteLine();
             Console.WriteLine("Erlaubte Netze eingeben, Form xxx.xxx.xxx.xxx/nn, z. B. 192.168.1.0/24 (bis zu 4, mit Komma).");
             Console.WriteLine("Leer = Netze der Netzwerkkarten. Nur private Netze (10.x, 172.16-31.x, 192.168.x); Internet-");
-            Console.WriteLine("Adressen und 127.x werden abgelehnt. Esc = abbrechen.");
+            Console.WriteLine("Adressen werden abgelehnt; 127.0.0.1 (dieser PC) darf immer. Esc = abbrechen.");
             Console.Write("Netz: ");
         }
         string? text = ReadNetworkLine();
@@ -277,6 +278,7 @@ internal static class Program
                 Console.WriteLine($"   http://{ip}:{port}/");
             if (own.Length == 0)
                 Console.WriteLine("   (dieser PC hat keine Adresse in einem erlaubten privaten Netz – Taste S)");
+            Console.WriteLine($"Am PC selbst: http://127.0.0.1:{port}/");
             var allowed = lan.Networks;
             Console.WriteLine((lan.Manual.Count > 0 ? "Erlaubte Netze (eingestellt): " : "Erlaubte Netze (automatisch): ") +
                 (allowed.Count == 0 ? "keine" : string.Join(", ", allowed.Select(LanFilter.Format))));

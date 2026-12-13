@@ -75,11 +75,11 @@ Das Fenster zeigt die Adresse(n) für das Tablet, z. B. `http://192.168.1.20:865
 * **Nur private Heimnetze:** Ohne Einstellung gelten die Subnetze der eigenen Netzwerkkarten (z. B.
   `192.168.1.0/24`). Mit Taste **S** (oder `--network`) lassen sich die Netze selbst festlegen, z. B.
   `192.168.1.0/24` oder nur ein Tablet `192.168.1.50`, bis zu 4 mit Komma. Erlaubt sind nur private Bereiche
-  (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` und Teile davon). Internet-Adressen, `127.x`, `localhost`,
-  `0.0.0.0` und `169.254.x` werden abgelehnt, als Eingabe wie als Verbindung. Die Eingabe nimmt nur die Form
+  (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` und Teile davon). Internet-Adressen, `localhost`, `0.0.0.0`
+  und `169.254.x` werden abgelehnt, als Eingabe wie als Verbindung. Ausnahme: `127.0.0.1` (der PC selbst) darf immer. Die Eingabe nimmt nur die Form
   `xxx.xxx.xxx.xxx` (optional `/nn` oder Maske `255.255.255.0`) an: nur Ziffern, Punkt, `/` und Komma, höchstens
   80 Zeichen, jede Zahl 0–255. Gespeichert in `%APPDATA%\TURZX.SC.Web\settings.json`.
-  Alle anderen Verbindungen werden ohne Antwort geschlossen, auch vom PC selbst (`localhost`).
+  Alle anderen Verbindungen werden ohne Antwort geschlossen. Am PC: `http://127.0.0.1:8650/`.
 * **Token:** bis zu 4 Plätze, je 8 Ziffern, per Taste **N** erzeugt. Auf dem Tablet einmal eingeben; danach
   bleibt das Tablet angemeldet (Cookie), auch nach Neustart von PC oder Programm, **bis der Token im Fenster
   gelöscht wird**. Ein Token gehört zu einem Tablet: wird er auf einem zweiten eingegeben, wird das erste abgemeldet.

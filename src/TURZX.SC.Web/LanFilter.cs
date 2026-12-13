@@ -10,6 +10,7 @@ namespace TURZX.StarCitizen.Web;
 /// (e.g. 192.168.1.0/24) or, when none are entered, the subnets of this PC's network adapters.
 /// Only private ranges count (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, IPv6 fc00::/7): public internet
 /// addresses, 127.x / localhost, 0.0.0.0, 169.254.x and the like are always refused, also as an entry.
+/// Exception: 127.0.0.1 (this PC itself) is always let in, so the page can be opened on the PC too.
 /// The adapters are re-read every 30 seconds, so a new Wi-Fi or DHCP address is picked up.
 /// </summary>
 internal sealed partial class LanFilter
@@ -62,6 +63,7 @@ internal sealed partial class LanFilter
     internal bool Allows(IPAddress remote)
     {
         if (remote.IsIPv4MappedToIPv6) remote = remote.MapToIPv4();
+        if (remote.Equals(IPAddress.Loopback)) return true;   // 127.0.0.1 = this PC (Tobias, Dec 13); other 127.x stay refused
         if (!IsPrivate(remote, remote.AddressFamily == AddressFamily.InterNetwork ? 32 : 128)) return false;
         foreach ((IPAddress net, int prefix) in Networks)
             if (net.AddressFamily == remote.AddressFamily && SamePrefix(net, remote, prefix))
@@ -183,7 +185,7 @@ internal sealed partial class LanFilter
             }
             if (bytes[0] == 127)
             {
-                error = "127.x / localhost ist nicht erlaubt.";
+                error = "127.x ist nicht nötig: 127.0.0.1 (dieser PC) ist immer erlaubt.";
                 return false;
             }
             if (!IsPrivate(address, prefix))
