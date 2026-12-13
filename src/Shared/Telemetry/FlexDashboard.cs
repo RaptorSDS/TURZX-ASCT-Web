@@ -204,9 +204,9 @@ internal sealed class FlexDashboard : IDisposable
         {
             // Very wide (e.g. 4.6" Turzx 960 x 320): ring | instruments | bars, chips, lamps.
             float c1 = body.Width * 0.27f, c2 = body.Width * 0.25f;
-            Column(g, new RectangleF(body.X, body.Y, c1 - Gap, body.Height), [ring, maker]);
+            Column(g, new RectangleF(body.X, body.Y, c1 - Gap, body.Height), [ring]);
             Column(g, new RectangleF(body.X + c1, body.Y, c2 - Gap, body.Height), [instruments]);
-            Column(g, new RectangleF(body.X + c1 + c2, body.Y, body.Width - c1 - c2, body.Height), [bars, chips, lamps]);
+            Column(g, new RectangleF(body.X + c1 + c2, body.Y, body.Width - c1 - c2, body.Height), [bars, chips, lamps, maker]);
         }
         else if (ratio >= 1.05f)
         {
@@ -312,6 +312,9 @@ internal sealed class FlexDashboard : IDisposable
             string[] names = TelemetryValues.LightNames;
             int cols = r.Width >= 330 ? names.Length : (names.Length + 1) / 2;
             float lw = (r.Width - (cols - 1) * 4) / cols;
+            // One text size for all lights: the widest name decides.
+            float widest = names.Max(n => g.MeasureString(n, chip).Width);
+            float k = widest > lw - 4 ? Math.Max(0.4f, (lw - 4) / widest) : 1;
             for (int i = 0; i < names.Length; i++)
             {
                 long state = v.TryGetValue("ann_" + names[i], out object? o) && o is long l ? l : 0;
@@ -320,7 +323,12 @@ internal sealed class FlexDashboard : IDisposable
                 float x = r.X + i % cols * (lw + 4), y = r.Y + i / cols * 26;
                 Fill(g, lit ? c : Panel, x, y, lw, 22);
                 using (var pen = new Pen(lit ? c : Line)) g.DrawRectangle(pen, x, y, lw, 22);
-                DrawShrunk(g, names[i], chip, lit ? Back : dimmed ? Line : Dim, x + 2, y + 4, lw - 4, centre: true);
+                float tw = g.MeasureString(names[i], chip).Width * k;
+                GraphicsState saved = g.Save();
+                g.TranslateTransform(x + (lw - tw) / 2, y + 4 + (1 - k) * 7);
+                g.ScaleTransform(k, k);
+                DrawText(g, names[i], chip, lit ? Back : dimmed ? Line : Dim, 0, 0);
+                g.Restore(saved);
             }
         });
 

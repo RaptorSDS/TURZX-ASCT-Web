@@ -14,7 +14,7 @@ siehe [Lizenz](#lizenz).
 ## Funktionen
 
 - Telemetrie (gRPC, `127.0.0.1:2942`) → Dashboard → Browser im WLAN, kein App-Install auf dem Tablet
-- Bild wird in der echten Auflösung des Tablets gemalt (1x bis 6x): scharf vom 5"-Tablet (800 × 600) bis zum 14"-Tablet (2048 × 1960)
+- Bild wird genau für den Bildschirm des Tablets gemalt, das Layout passt sich an: scharf vom 5"-Tablet (800 × 600) bis zum 14"-Tablet (2048 × 1960), hoch wie quer
 - Pro Tablet wählbar: **Beides**, nur **Schiff** oder nur **Spieler**
 - Nur Geräte aus dem eigenen Subnetz, Token-Anmeldung, höchstens 3 Tablets gleichzeitig
 - Läuft neben TURZX SC Mini, braucht kein Display am PC
@@ -87,22 +87,29 @@ netsh advfirewall firewall add rule name="TURZX SC Web" dir=in action=allow prot
 
 ## Auf dem Tablet
 
-Adresse im Browser öffnen, Token eingeben, fertig. Das Bild wird **in der echten Auflösung des Tablets**
-gemalt (1x = 320 x 480 bis 6x = 1920 x 2880), also scharf vom 5"-Tablet (800 x 600) bis zum 14"-Tablet
-(2048 x 1960). Jedes Tablet wählt seine **Ansicht**:
+Adresse im Browser öffnen, Token eingeben, fertig. Das Bild wird **genau für den Bildschirm des Tablets**
+gemalt (echte Pixel, bis ca. 7 Megapixel) und das Layout richtet sich nach dessen Form: breit = Teile
+nebeneinander, hoch = untereinander, nichts wird gestreckt oder abgeschnitten. Scharf vom 5"-Tablet
+(800 x 600) bis zum 14"-Tablet (2048 x 1960), hochkant wie quer. Dasselbe Layout soll später auch auf die
+großen Turzx-Displays (4,6" 960 x 320, 5,2" 1280 x 720).
+
+Jedes Tablet wählt seine **Ansicht**:
 
 | Ansicht | Inhalt |
 | --- | --- |
-| **Beides** | wie TURZX SC Mini: Querformat-Tablet → Schiff links, Pilot rechts; hochkant → Schiff oben, Pilot unten |
-| **Schiff** | nur der Schiffsteil (Geschwindigkeit, Höhe, Kurs, Treibstoff, Schild, Hülle, Status, Warnungen) |
-| **Spieler** | nur der Pilotteil (aUEC, Gesundheit, O2, Essen, Wasser, Temperatur, Puls, Luft, Ereignisse) |
+| **Beides** | Schiff und Spieler zusammen, wie TURZX SC Mini (quer nebeneinander, hochkant untereinander) |
+| **Schiff** | Schiffsname, Master Mode, Schild-Ring mit Schiffsbild, Speed, Höhe, Kurs, G, H2/QT/Schild/Hülle, Status-Chips (Fahrwerk, Licht, Türen, Coupled, Cruise, Begrenzer, Schwerkraft-Ausgleich, Umbau, Restlicht, Gimbal Lock, Stagger, Täuschkörper, G-Grenze) und die 10 Cockpit-Warnlampen (gelb/rot, blinkend) |
+| **Spieler** | Fortbewegung und Rolle, aUEC, Gesundheit, O2, Essen, Wasser, Außentemperatur, Puls, Luft, letztes Ereignis |
 
-Ist das Spiel aus oder im Menü, zeigen alle Ansichten den Offline-Bildschirm.
+Welche Werte angezeigt werden, kommt aus der Auswahlliste vom Dezember 2026. Ist das Spiel aus oder im Menü,
+zeigen alle Ansichten den Offline-Bildschirm.
 
-Antippen zeigt Knöpfe: **Ansicht** (Beides / Schiff / Spieler), **Vollbild**, **Ausrichtung** (Auto / Hochkant / Quer), **Schärfe** (hoch / mittel =
+Antippen zeigt Knöpfe: **Ansicht** (Beides / Schiff / Spieler), **Vollbild**, **Schärfe** (hoch / mittel =
 weniger Daten für schwaches WLAN), **Abmelden**. Tipp: „Zum Startbildschirm hinzufügen“ öffnet die Seite
 ohne Browserleiste. Display-an-lassen klappt im Browser ohne HTTPS meist nicht: in den Tablet-Einstellungen
 die Bildschirm-Zeitsperre hochsetzen.
+
+Vorschaubilder in allen Größen: `TURZX.SC.Web.exe --render-samples <Ordner>` malt sie mit Beispielwerten.
 
 ## Selbst bauen
 
