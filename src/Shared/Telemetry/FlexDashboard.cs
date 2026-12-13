@@ -123,29 +123,37 @@ internal sealed class FlexDashboard : IDisposable
     private sealed record Block(Func<Graphics, float, float> Height, Action<Graphics, RectangleF> Draw);
 
     /// <summary>
-    /// Stacks blocks top to bottom in a box. Too tall: the column is scaled down (and laid out again at the wider
-    /// logical width this gives). Room left: shared out as gaps, up to a limit, the rest stays below.
+    /// Stacks blocks top to bottom in a box. The column is scaled so it fills the box: down when too tall, up (to
+    /// 1.8x) when there is room, laid out again each time at the logical width this gives. Space left over goes
+    /// into the gaps (up to a limit), the rest centres the column vertically.
     /// </summary>
     private static void Column(Graphics g, RectangleF box, IReadOnlyList<Block> blocks)
     {
         if (blocks.Count == 0 || box.Width < 4 || box.Height < 4) return;
+        float Total(float width) => blocks.Sum(b => b.Height(g, width)) + Gap * (blocks.Count - 1);
         float f = 1;
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 6; i++)
         {
-            float total = blocks.Sum(b => b.Height(g, box.Width / f)) + Gap * (blocks.Count - 1);
-            if (total * f <= box.Height + 0.5f) break;
-            f = Math.Max(0.35f, box.Height / total);
+            float total = Total(box.Width / f);
+            if (total <= 0) break;
+            float next = Math.Clamp(box.Height / total, 0.35f, 1.8f);
+            if (Math.Abs(next - f) < 0.01f) break;
+            // Never let a scaled-up layout overflow: take the smaller step when growing.
+            f = next > f ? f + (next - f) * 0.6f : next;
         }
+        while (Total(box.Width / f) * f > box.Height + 0.5f && f > 0.35f) f *= 0.97f;
         float lw = box.Width / f, lh = box.Height / f;
         float[] heights = blocks.Select(b => b.Height(g, lw)).ToArray();
         float used = heights.Sum() + Gap * (blocks.Count - 1);
         float extra = Math.Max(0, lh - used);
-        float gap = Gap + Math.Min(extra / Math.Max(1, blocks.Count), 18);
+        float add = blocks.Count > 1 ? Math.Min(extra / (blocks.Count - 1), 18) : 0;
+        float gap = Gap + add;
+        float top = (extra - add * (blocks.Count - 1)) / 2;
 
         GraphicsState saved = g.Save();
         g.TranslateTransform(box.X, box.Y);
         g.ScaleTransform(f, f);
-        float y = 0;
+        float y = top;
         for (int i = 0; i < blocks.Count; i++)
         {
             blocks[i].Draw(g, new RectangleF(0, y, lw, heights[i]));
@@ -298,11 +306,11 @@ internal sealed class FlexDashboard : IDisposable
 
     /// <summary>The ten cockpit warning lights: off dark, minor amber, major red; flashing ones blink.</summary>
     private Block LampBlock(IReadOnlyDictionary<string, object> v, bool dimmed, bool blinkOn) => new(
-        (g, w) => w >= 300 ? 22 : 22 * 2 + 4,
+        (g, w) => w >= 330 ? 22 : 22 * 2 + 4,
         (g, r) =>
         {
             string[] names = TelemetryValues.LightNames;
-            int cols = r.Width >= 300 ? names.Length : (names.Length + 1) / 2;
+            int cols = r.Width >= 330 ? names.Length : (names.Length + 1) / 2;
             float lw = (r.Width - (cols - 1) * 4) / cols;
             for (int i = 0; i < names.Length; i++)
             {
@@ -312,7 +320,7 @@ internal sealed class FlexDashboard : IDisposable
                 float x = r.X + i % cols * (lw + 4), y = r.Y + i / cols * 26;
                 Fill(g, lit ? c : Panel, x, y, lw, 22);
                 using (var pen = new Pen(lit ? c : Line)) g.DrawRectangle(pen, x, y, lw, 22);
-                DrawCentered(g, Fit(g, names[i], chip, lw - 2), chip, lit ? Back : dimmed ? Line : Dim, x + lw / 2, y + 4);
+                DrawShrunk(g, names[i], chip, lit ? Back : dimmed ? Line : Dim, x + 2, y + 4, lw - 4, centre: true);
             }
         });
 
@@ -394,19 +402,31 @@ internal sealed class FlexDashboard : IDisposable
     {
         DrawText(g, caption, small, Dim, x, y);
         float unitW = unit.Length > 0 ? g.MeasureString(unit, small).Width : 0;
-        string shown = Fit(g, text, f, width - unitW);
-        DrawText(g, shown, f, dimmed ? Dim : Text, x, y + 12);
+        // Too narrow: the number gets smaller, never cut.
+        SizeF size = g.MeasureString(text, f);
+        float k = size.Width > width - unitW && size.Width > 0 ? Math.Max(0.4f, (width - unitW) / size.Width) : 1;
+        DrawShrunk(g, text, f, dimmed ? Dim : Text, x, y + 12, width - unitW, centre: false);
         if (unit.Length > 0)
-        {
-            SizeF size = g.MeasureString(shown, f);
-            DrawText(g, unit, small, Dim, x + size.Width - 4, unit == "°" ? y + 12 : y + 12 + size.Height - 18);
-        }
+            DrawText(g, unit, small, Dim, x + size.Width * k - 4, unit == "°" ? y + 12 : y + 12 + size.Height * k - 18);
     }
 
     private void Big(Graphics g, float x, float y, float width, string caption, string text, Color color)
     {
         DrawText(g, caption, small, Dim, x, y);
-        DrawText(g, Fit(g, text, big, width), big, color, x, y + 12);
+        DrawShrunk(g, text, big, color, x, y + 12, width, centre: false);
+    }
+
+    /// <summary>Text that is too wide is drawn smaller (never cut): numbers and short words must stay whole.</summary>
+    private static void DrawShrunk(Graphics g, string s, Font f, Color c, float x, float y, float width, bool centre)
+    {
+        float w = g.MeasureString(s, f).Width;
+        float k = w > width && w > 0 ? Math.Max(0.4f, width / w) : 1;
+        float left = centre ? x + (width - w * k) / 2 : x;
+        GraphicsState saved = g.Save();
+        g.TranslateTransform(left, y);
+        g.ScaleTransform(k, k);
+        DrawText(g, s, f, c, 0, 0);
+        g.Restore(saved);
     }
 
     private void HBar(Graphics g, float x, float y, float w, string caption, double? fraction, bool dimmed)
