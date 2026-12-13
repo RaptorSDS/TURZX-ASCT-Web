@@ -16,7 +16,7 @@ siehe [Lizenz](#lizenz).
 - Telemetrie (gRPC, `127.0.0.1:2942`) → Dashboard → Browser im WLAN, kein App-Install auf dem Tablet
 - Bild wird genau für den Bildschirm des Tablets gemalt, das Layout passt sich an: scharf vom 5"-Tablet (800 × 600) bis zum 14"-Tablet (2048 × 1960), hoch wie quer
 - Pro Tablet wählbar: **Beides**, nur **Schiff** oder nur **Spieler**
-- Nur Geräte aus dem eigenen Subnetz, Token-Anmeldung, höchstens 3 Tablets gleichzeitig
+- Nur private Heimnetze (automatisch oder selbst eingegeben), Token-Anmeldung, höchstens 3 Tablets gleichzeitig
 - Läuft neben TURZX SC Mini, braucht kein Display am PC
 
 ![Tablet quer, Ansicht Beides](docs/vorschau-tablet-quer.png)
@@ -52,7 +52,7 @@ Danach Star Citizen neu starten. Werte kommen erst, wenn die Figur gespawnt ist.
 
 ```
 TURZX.SC.Web.exe                     Port 8650, 4 Token-Plätze, max. 3 Tablets gleichzeitig
-TURZX.SC.Web.exe --port 8651 --clients 2 --tokens 3 --no-stars
+TURZX.SC.Web.exe --port 8651 --clients 2 --tokens 3 --no-stars --network 192.168.1.0/24
 TURZX.SC.Web.exe --enable "D:\StarCitizen\LIVE"     Telemetrie im Spiel einschalten (wie bei der Mini)
 ```
 
@@ -66,13 +66,20 @@ Das Fenster zeigt die Adresse(n) für das Tablet, z. B. `http://192.168.1.20:865
 | --- | --- |
 | **N** | neuen 8-stelligen Token im nächsten freien Platz erzeugen |
 | **1 – 4** | Token in diesem Platz löschen (mit J bestätigen); das Tablet ist sofort abgemeldet |
+| **S** | erlaubte Netze eingeben (siehe unten); leer = automatisch |
 | **L** | Adresse, erlaubtes Subnetz und Token-Liste neu anzeigen |
 | **Q** / Esc / Strg+C | beenden |
 
 ## Sicherheit
 
-* **Nur das eigene Subnetz:** Verbindungen von Adressen außerhalb der Netze der eigenen Netzwerkkarten
-  (z. B. `192.168.1.0/24`) werden ohne Antwort geschlossen. Der PC selbst (`localhost`) darf auch.
+* **Nur private Heimnetze:** Ohne Einstellung gelten die Subnetze der eigenen Netzwerkkarten (z. B.
+  `192.168.1.0/24`). Mit Taste **S** (oder `--network`) lassen sich die Netze selbst festlegen, z. B.
+  `192.168.1.0/24` oder nur ein Tablet `192.168.1.50`, bis zu 4 mit Komma. Erlaubt sind nur private Bereiche
+  (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` und Teile davon). Internet-Adressen, `127.x`, `localhost`,
+  `0.0.0.0` und `169.254.x` werden abgelehnt, als Eingabe wie als Verbindung. Die Eingabe nimmt nur die Form
+  `xxx.xxx.xxx.xxx` (optional `/nn` oder Maske `255.255.255.0`) an: nur Ziffern, Punkt, `/` und Komma, höchstens
+  80 Zeichen, jede Zahl 0–255. Gespeichert in `%APPDATA%\TURZX.SC.Web\settings.json`.
+  Alle anderen Verbindungen werden ohne Antwort geschlossen, auch vom PC selbst (`localhost`).
 * **Token:** bis zu 4 Plätze, je 8 Ziffern, per Taste **N** erzeugt. Auf dem Tablet einmal eingeben; danach
   bleibt das Tablet angemeldet (Cookie), auch nach Neustart von PC oder Programm, **bis der Token im Fenster
   gelöscht wird**. Ein Token gehört zu einem Tablet: wird er auf einem zweiten eingegeben, wird das erste abgemeldet.

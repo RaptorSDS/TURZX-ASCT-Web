@@ -13,6 +13,7 @@ internal static class Program
     {
         int port = 8650, maxClients = 3, slotCount = 4;
         bool stars = true;
+        string? networkArg = null;
         (string target, string? gameLog) = MiniTarget();
         for (int i = 0; i < args.Length; i++)
         {
@@ -25,6 +26,7 @@ internal static class Program
                 case "--tokens" when int.TryParse(Next(), out int t): slotCount = t; break;
                 case "--target": target = Next() ?? target; break;
                 case "--gamelog": gameLog = Next(); break;
+                case "--network": networkArg = Next() ?? ""; break;
                 case "--no-stars": stars = false; break;
                 case "--enable": return Setup.Enable(Next() ?? "");
                 case "--render-samples": return Samples.Render(Next() ?? "samples");
@@ -33,10 +35,13 @@ internal static class Program
                         TURZX SC Web: der Star-Citizen-Bildschirm der SC Mini als Webseite fürs Tablet (gleiches Netz).
 
                           TURZX.SC.Web.exe [--port 8650] [--clients 3] [--tokens 4] [--target http://127.0.0.1:2942]
-                                           [--gamelog <Game.log>] [--no-stars]
+                                           [--gamelog <Game.log>] [--no-stars] [--network 192.168.1.0/24]
                           TURZX.SC.Web.exe --enable <StarCitizen\LIVE>   Telemetrie im Spiel einschalten
 
-                        Tasten im Fenster: N = neuer Token, 1-9 = Token löschen, L = Liste, Q = Beenden
+                        --network: erlaubte Netze (z. B. "192.168.1.0/24, 192.168.2.0/24" oder "auto" = Netze der
+                        Netzwerkkarten). Nur private Netze; Internet-Adressen, 127.x und localhost werden abgelehnt.
+
+                        Tasten im Fenster: N = neuer Token, 1-9 = Token löschen, S = Netz einstellen, L = Liste, Q = Beenden
                         """);
                     return 0;
                 default:
@@ -59,6 +64,15 @@ internal static class Program
         string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TURZX.SC.Web");
         var tokens = new TokenStore(Path.Combine(folder, "tokens.json"), slotCount, maxClients);
         var lan = new LanFilter();
+        string settingsFile = Path.Combine(folder, "settings.json");
+        string networkText = networkArg ?? LoadNetwork(settingsFile);
+        if (!LanFilter.TryParse(networkText, out var networks, out string networkError))
+        {
+            Console.Error.WriteLine($"Netz: {networkError}");
+            return 2;
+        }
+        lan.Manual = networks;
+        if (networkArg is not null) SaveNetwork(settingsFile, networkArg);
         var live = new LiveState();
         var renderer = new FrameRenderer(live, stars);
         var server = new WebServer(tokens, lan, renderer, Log);
@@ -80,7 +94,7 @@ internal static class Program
         PrintHeader(lan, port, tokens);
         tokens.Changed += () => PrintTokens(tokens);
         _ = Task.Run(() => WatchState(renderer, tokens, stop.Token));
-        KeyLoop(tokens, lan, port, stop);
+        KeyLoop(tokens, lan, port, stop, settingsFile);
         stop.Cancel();
         try { serve.Wait(2000); } catch (AggregateException) { }
         return 0;
@@ -104,7 +118,90 @@ internal static class Program
         return ("http://127.0.0.1:2942", null);
     }
 
-    private static void KeyLoop(TokenStore tokens, LanFilter lan, int port, CancellationTokenSource stop)
+    private static string LoadNetwork(string file)
+    {
+        try
+        {
+            if (File.Exists(file))
+            {
+                using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(file));
+                if (doc.RootElement.TryGetProperty("Network", out JsonElement n) && n.GetString() is { } s) return s;
+            }
+        }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
+        return "";
+    }
+
+    private static void SaveNetwork(string file, string network)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, JsonSerializer.Serialize(new { Network = network.Trim() }, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>Key S: type the allowed networks (empty = automatic). Only private networks are taken.</summary>
+    private static void AskNetwork(LanFilter lan, string settingsFile)
+    {
+        lock (ConsoleGate)
+        {
+            Console.WriteLine();
+            Console.WriteLine("Erlaubte Netze eingeben, Form xxx.xxx.xxx.xxx/nn, z. B. 192.168.1.0/24 (bis zu 4, mit Komma).");
+            Console.WriteLine("Leer = Netze der Netzwerkkarten. Nur private Netze (10.x, 172.16-31.x, 192.168.x); Internet-");
+            Console.WriteLine("Adressen und 127.x werden abgelehnt. Esc = abbrechen.");
+            Console.Write("Netz: ");
+        }
+        string? text = ReadNetworkLine();
+        if (text is null)
+        {
+            Log("Abgebrochen, Netz bleibt wie es war.");
+            return;
+        }
+        if (!LanFilter.TryParse(text, out var networks, out string error))
+        {
+            Log($"Nicht übernommen: {error}");
+            return;
+        }
+        lan.Manual = networks;
+        SaveNetwork(settingsFile, text);
+        if (networks.Count == 0)
+            Log("Netz: automatisch (Netze der Netzwerkkarten).");
+        else
+        {
+            Log("Netz eingestellt: " + string.Join(", ", networks.Select(LanFilter.Format)));
+            if (!lan.OwnIPv4().Any())
+                Log("Achtung: dieser PC hat selbst keine Adresse in diesem Netz – Tablets erreichen ihn so evtl. nicht.");
+        }
+    }
+
+    /// <summary>
+    /// Reads the network line key by key: only digits, '.', '/', ',' and space are taken, at most
+    /// <see cref="LanFilter.MaxInput"/> characters; Backspace deletes, Enter takes it, Esc cancels (null).
+    /// </summary>
+    private static string? ReadNetworkLine()
+    {
+        var text = new System.Text.StringBuilder(LanFilter.MaxInput);
+        while (true)
+        {
+            ConsoleKeyInfo key = Console.ReadKey(intercept: true);
+            if (key.Key == ConsoleKey.Enter) { Write("\n"); return text.ToString(); }
+            if (key.Key == ConsoleKey.Escape) { Write("\n"); return null; }
+            if (key.Key == ConsoleKey.Backspace)
+            {
+                if (text.Length > 0) { text.Length--; Write("\b \b"); }
+                continue;
+            }
+            if (LanFilter.AllowedChar(key.KeyChar) && text.Length < LanFilter.MaxInput)
+            {
+                text.Append(key.KeyChar);
+                Write(key.KeyChar.ToString());
+            }
+        }
+    }
+
+    private static void KeyLoop(TokenStore tokens, LanFilter lan, int port, CancellationTokenSource stop, string settingsFile)
     {
         if (Console.IsInputRedirected)
         {
@@ -133,6 +230,11 @@ internal static class Program
                 Write(answer is 'J' or 'Y' ? "ja\n" : "nein\n");
                 if (answer is 'J' or 'Y' && tokens.Delete(number))
                     Log($"Token {number} gelöscht.");
+            }
+            else if (c == 'S')
+            {
+                AskNetwork(lan, settingsFile);
+                PrintHeader(lan, port, tokens);
             }
             else if (c == 'L')
                 PrintHeader(lan, port, tokens);
@@ -174,11 +276,11 @@ internal static class Program
             foreach (IPAddress ip in own)
                 Console.WriteLine($"   http://{ip}:{port}/");
             if (own.Length == 0)
-                Console.WriteLine($"   (kein Netzwerk gefunden) – lokal: http://localhost:{port}/");
-            Console.WriteLine("Erlaubt sind nur Geräte aus demselben Subnetz: " +
-                string.Join(", ", lan.Networks.Where(n => n.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
-                    .Select(n => $"{Network(n.Address, n.Prefix)}/{n.Prefix}")));
-            Console.WriteLine("Tasten: N = neuer Token   1-" + tokens.SlotCount + " = Token löschen   L = Liste/Adresse   Q = Beenden");
+                Console.WriteLine("   (dieser PC hat keine Adresse in einem erlaubten privaten Netz – Taste S)");
+            var allowed = lan.Networks;
+            Console.WriteLine((lan.Manual.Count > 0 ? "Erlaubte Netze (eingestellt): " : "Erlaubte Netze (automatisch): ") +
+                (allowed.Count == 0 ? "keine" : string.Join(", ", allowed.Select(LanFilter.Format))));
+            Console.WriteLine("Tasten: N = neuer Token   1-" + tokens.SlotCount + " = Token löschen   S = Netz einstellen   L = Liste/Adresse   Q = Beenden");
         }
         PrintTokens(tokens);
     }
@@ -197,17 +299,6 @@ internal static class Program
                 Console.WriteLine($"  [{v.Number}] {text}");
             }
         }
-    }
-
-    private static string Network(IPAddress address, int prefix)
-    {
-        byte[] b = address.GetAddressBytes();
-        for (int i = 0; i < b.Length; i++)
-        {
-            int keep = Math.Clamp(prefix - i * 8, 0, 8);
-            b[i] &= (byte)(0xFF << (8 - keep));
-        }
-        return new IPAddress(b).ToString();
     }
 
     private static string Pretty(string token) => $"{token[..4]} {token[4..]}";

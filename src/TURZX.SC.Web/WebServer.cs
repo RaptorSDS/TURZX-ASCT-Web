@@ -233,7 +233,6 @@ internal sealed class WebServer
         else if (name.Count(c => c == ':') == 1)
             name = name[..name.IndexOf(':')];
         return IPAddress.TryParse(name, out _)
-            || name.Equals("localhost", StringComparison.OrdinalIgnoreCase)
             || name.Equals(Environment.MachineName, StringComparison.OrdinalIgnoreCase)
             || name.Equals(Environment.MachineName + ".local", StringComparison.OrdinalIgnoreCase)
             || name.Equals(Environment.MachineName + ".fritz.box", StringComparison.OrdinalIgnoreCase);
