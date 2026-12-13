@@ -279,7 +279,7 @@ internal sealed class FlexDashboard : IDisposable
         chips.Add(("GRAV COMP", Bool(v, "gcomp") == true ? Accent : Dim));
         if (Str(v, "transform") is { } t && t != "-")
             chips.Add(("TRANSFORM " + t, t == "DOWN" ? Accent : t == "MOVING" ? Warn : Dim));
-        chips.Add(("NIGHT VIS", Bool(v, "light_amp") == true ? Accent : Dim));
+        chips.Add(("NIGHT VIS", Bool(v, "nightvision") == true ? Accent : Dim));
         chips.Add(("GIMBAL LOCK", Bool(v, "gimbals") == true ? Accent : Dim));
         chips.Add(("STAGGER", Bool(v, "staggered") == true ? Accent : Dim));
         chips.Add(($"CM {Num(v, "decoys", "0")}/{Num(v, "noise", "0")}", Dim));

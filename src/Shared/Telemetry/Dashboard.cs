@@ -131,6 +131,7 @@ internal sealed class Dashboard : IDisposable
         Column(g, 6, 96, "ALT", Distance(v, "radar_alt") ?? Distance(v, "alt") ?? "-", "", dimmed);
         Column(g, 6, 140, "HDG", Num(v, "heading", "000"), "°", dimmed);
         Column(g, 6, 184, "G", Num(v, "g", "0.0"), "", dimmed);
+        GMax(g, v, 6, 212, dimmed);
 
         // Right column: fuel bars.
         VBar(g, 246, 46, "H2", Frac(v, "h2"), dimmed);
@@ -142,12 +143,10 @@ internal sealed class Dashboard : IDisposable
 
         // Status chips.
         int x = 8;
-        x = Chip(g, x, 266, "GEAR " + (Str(v, "gear") ?? "-"), Str(v, "gear") == "DOWN" ? Good : Dim, dimmed);
-        x = Chip(g, x, 266, "LIGHT", Bool(v, "lights") == true ? Accent : Dim, dimmed);
-        x = Chip(g, x, 266, Bool(v, "coupled") == false ? "DECOUPL." : "COUPLED", Bool(v, "coupled") == false ? Warn : Dim, dimmed);
-        x = Chip(g, x, 266, $"CM {Num(v, "decoys", "0")}/{Num(v, "noise", "0")}", Dim, dimmed);
-        // The telemetry has no autopilot field; cruise control (IFCS cruise mode) is the closest.
-        Chip(g, x, 266, "CRUISE", Bool(v, "cruise") == true ? Accent : Dim, dimmed);
+        x = Chip(g, x, 260, "GEAR " + (Str(v, "gear") ?? "-"), Str(v, "gear") == "DOWN" ? Good : Dim, dimmed);
+        x = Chip(g, x, 260, "LIGHT", Bool(v, "lights") == true ? Accent : Dim, dimmed);
+        Chip(g, x, 260, Bool(v, "coupled") == false ? "DECOUPL." : "COUPLED", Bool(v, "coupled") == false ? Warn : Dim, dimmed);
+        SecondChipRow(g, v, 8, 280, dimmed);
 
         // Warning lights.
         // Warning lights: major (red, with "!") first, then minor ones in amber, like the cockpit shows them.
@@ -159,14 +158,14 @@ internal sealed class Dashboard : IDisposable
             if (major.Length > 0)
             {
                 string text = Fit(g, "! " + major, value, 304);
-                DrawText(g, text, value, Bad, wx, 292);
+                DrawText(g, text, value, Bad, wx, 300);
                 wx += g.MeasureString(text, value).Width + 6;   // GDI+ drops a trailing space, so add the gap by hand
             }
             if (minor.Length > 0 && wx < 300)
-                DrawText(g, Fit(g, minor, value, (int)(312 - wx)), value, Warn, wx, 292);
+                DrawText(g, Fit(g, minor, value, (int)(312 - wx)), value, Warn, wx, 300);
         }
         else
-            DrawText(g, Str(v, "maker") is { Length: > 0 } maker ? Fit(g, maker.ToUpperInvariant(), small, 304) : "", small, Dim, 8, 296);
+            DrawText(g, Str(v, "maker") is { Length: > 0 } maker ? Fit(g, maker.ToUpperInvariant(), small, 304) : "", small, Dim, 8, 303);
     }
 
     /// <summary>4.10 sends the entity name, e.g. GLSN_Shiv_927340982679: drop the maker code and the id -> "Shiv".</summary>
@@ -214,6 +213,7 @@ internal sealed class Dashboard : IDisposable
         Column(g, 122, 84, "ALT", Distance(v, "radar_alt") ?? Distance(v, "alt") ?? "-", "", dimmed);
         Column(g, 122, 124, "HDG", Num(v, "heading", "000"), "°", dimmed, width: 50);
         Column(g, 182, 124, "G", Num(v, "g", "0.0"), "", dimmed, width: 52);
+        GMax(g, v, 182, 153, dimmed);
 
         HBar(g, 6, 172, 110, "H2", Frac(v, "h2"), dimmed);
         HBar(g, 124, 172, 110, "QT", Frac(v, "qt"), dimmed);
@@ -224,8 +224,7 @@ internal sealed class Dashboard : IDisposable
         x = Chip(g, x, 238, "GEAR " + (Str(v, "gear") ?? "-"), Str(v, "gear") == "DOWN" ? Good : Dim, dimmed);
         x = Chip(g, x, 238, "LIGHT", Bool(v, "lights") == true ? Accent : Dim, dimmed);
         Chip(g, x, 238, Bool(v, "coupled") == false ? "DECOUPL." : "COUPLED", Bool(v, "coupled") == false ? Warn : Dim, dimmed);
-        x = Chip(g, 6, 262, $"CM {Num(v, "decoys", "0")}/{Num(v, "noise", "0")}", Dim, dimmed);
-        Chip(g, x, 262, "CRUISE", Bool(v, "cruise") == true ? Accent : Dim, dimmed);
+        SecondChipRow(g, v, 6, 262, dimmed);
 
         string major = Str(v, "warnings_major") ?? "";
         string minor = Str(v, "warnings_minor") ?? (major.Length == 0 ? Str(v, "warnings") ?? "" : "");
@@ -368,16 +367,36 @@ internal sealed class Dashboard : IDisposable
     /// </summary>
     private int Chip(Graphics g, int x, int y, string text, Color color, bool dimmed)
     {
-        const int h = 20;
+        const int h = 18;
         bool active = !dimmed && color != Dim;
         int w = (int)Math.Ceiling(g.MeasureString(text, chip).Width) + 5;
         Fill(g, active ? color : dimmed ? Back : Panel, x, y, w, h);
         using (var pen = new Pen(active ? color : dimmed ? Line : Frame)) g.DrawRectangle(pen, x, y, w, h);
-        DrawText(g, text, chip, active ? Back : dimmed ? Dim : ChipText, x + 2.5f, y + 3);
+        DrawText(g, text, chip, active ? Back : dimmed ? Dim : ChipText, x + 2.5f, y + 2);
         return x + w + 3;
     }
 
     private static readonly Color ChipText = Color.FromArgb(225, 236, 245);
+
+    /// <summary>Countermeasures, cruise control (the telemetry has no autopilot field), doors open/shut, night vision.</summary>
+    private void SecondChipRow(Graphics g, IReadOnlyDictionary<string, object> v, int x, int y, bool dimmed)
+    {
+        x = Chip(g, x, y, $"CM {Num(v, "decoys", "0")}/{Num(v, "noise", "0")}", Dim, dimmed);
+        x = Chip(g, x, y, "CRUISE", Bool(v, "cruise") == true ? Accent : Dim, dimmed);
+        string? doors = Str(v, "doors");
+        if (doors is "OPENED" or "CLOSED")
+            x = Chip(g, x, y, doors == "OPENED" ? "DOORS OPEN" : Bool(v, "locked") == true ? "DOORS LOCK" : "DOORS SHUT",
+                doors == "OPENED" ? Warn : Dim, dimmed);
+        Chip(g, x, y, "NV", Bool(v, "nightvision") == true ? Good : Dim, dimmed);
+    }
+
+    /// <summary>Highest G of this flight, small under the G value.</summary>
+    private void GMax(Graphics g, IReadOnlyDictionary<string, object> v, int x, int y, bool dimmed)
+    {
+        if (!v.ContainsKey("g_max")) return;
+        DrawText(g, "MAX", small, Dim, x, y + 2);
+        DrawText(g, Num(v, "g_max", "0.0"), label, dimmed ? Dim : Text, x + g.MeasureString("MAX", small).Width + 2, y);
+    }
 
     private void Badge(Graphics g, string text, int x, int y, Color color, bool alignRight)
     {

@@ -23,7 +23,7 @@ internal static class Samples
         ["mode"] = "SCM", ["lights"] = true, ["doors"] = "CLOSED", ["hull"] = 0.96, ["shield"] = 0.82,
         ["speed"] = 215.0, ["alt"] = 1830.0, ["heading"] = 87.0, ["g"] = 2.4, ["g_max"] = 9.5,
         ["h2"] = 0.71, ["qt"] = 0.45, ["gear"] = "UP", ["coupled"] = true, ["cruise"] = false, ["limiter"] = true,
-        ["gcomp"] = true, ["light_amp"] = false, ["gimbals"] = true, ["staggered"] = false, ["decoys"] = 8L, ["noise"] = 4L,
+        ["gcomp"] = true, ["nightvision"] = false, ["gimbals"] = true, ["staggered"] = false, ["decoys"] = 8L, ["noise"] = 4L,
         ["ann_PWR"] = 1L, ["ann_WPN"] = 4L, ["ann_THR"] = 1L, ["ann_SHLD"] = 1L, ["ann_COOL"] = 1L, ["ann_QDRV"] = 1L,
         ["ann_RADR"] = 1L, ["ann_PROX"] = 1L, ["ann_HIT"] = 6L, ["ann_MISL"] = 1L,
         ["loco"] = "SEAT", ["role"] = "PILOT", ["uec"] = 1284500L, ["hp"] = 0.92, ["o2"] = 1.0, ["food"] = 0.64, ["water"] = 0.38,
