@@ -28,7 +28,10 @@ internal static class Program
                 case "--gamelog": gameLog = Next(); break;
                 case "--network": networkArg = Next() ?? ""; break;
                 case "--no-stars": stars = false; break;
-                case "--enable": return Setup.Enable(Next() ?? "");
+                case "--enable":
+                    string? folderArg = i + 1 < args.Length && !args[i + 1].StartsWith("--") ? args[++i] : null;
+                    string appFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TURZX.SC.Web");
+                    return TelemetrySwitch.EnableFromCommandLine(folderArg, LoadSetting(Path.Combine(appFolder, "settings.json"), "GameFolder"), gameLog);
                 case "--render-samples": return Samples.Render(Next() ?? "samples");
                 case "-h" or "--help" or "/?":
                     Console.WriteLine("""
@@ -36,13 +39,17 @@ internal static class Program
 
                           TURZX.SC.Web.exe [--port 8650] [--clients 3] [--tokens 4] [--target http://127.0.0.1:2942]
                                            [--gamelog <Game.log>] [--no-stars] [--network 192.168.1.0/24]
-                          TURZX.SC.Web.exe --enable <StarCitizen\LIVE>   Telemetrie im Spiel einschalten
+                          TURZX.SC.Web.exe --enable [<StarCitizen\LIVE>]   Telemetrie im Spiel einschalten (SC 4.10 + 5.0)
 
                         --network: erlaubte Netze (z. B. "192.168.1.0/24, 192.168.2.0/24" oder "auto" = Netze der
                         Netzwerkkarten). Nur private Netze; Internet-Adressen und localhost werden abgelehnt.
                         127.0.0.1 (dieser PC selbst) darf immer.
 
-                        Tasten im Fenster: N = neuer Token, 1-9 = Token löschen, S = Netz einstellen, L = Liste, Q = Beenden
+                        --enable setzt die Benutzer-Umgebungsvariable GRPC_CLIENT_SERVER_ENABLED=true (SC 4.10) und
+                        trägt server.game.telemetry.enabled = 1 in user.cfg ein (SC 5.0). Ohne Ordner: alle gefundenen.
+
+                        Tasten im Fenster: N = neuer Token, 1-9 = Token löschen, S = Netz einstellen,
+                        T = Telemetrie einschalten, L = Liste, Q = Beenden
                         """);
                     return 0;
                 default:
@@ -66,14 +73,14 @@ internal static class Program
         var tokens = new TokenStore(Path.Combine(folder, "tokens.json"), slotCount, maxClients);
         var lan = new LanFilter();
         string settingsFile = Path.Combine(folder, "settings.json");
-        string networkText = networkArg ?? LoadNetwork(settingsFile);
+        string networkText = networkArg ?? LoadSetting(settingsFile, "Network") ?? "";
         if (!LanFilter.TryParse(networkText, out var networks, out string networkError))
         {
             Console.Error.WriteLine($"Netz: {networkError}");
             return 2;
         }
         lan.Manual = networks;
-        if (networkArg is not null) SaveNetwork(settingsFile, networkArg);
+        if (networkArg is not null) SaveSetting(settingsFile, "Network", networkArg.Trim());
         var live = new LiveState();
         var renderer = new FrameRenderer(live, stars);
         var server = new WebServer(tokens, lan, renderer, Log);
@@ -95,7 +102,7 @@ internal static class Program
         PrintHeader(lan, port, tokens);
         tokens.Changed += () => PrintTokens(tokens);
         _ = Task.Run(() => WatchState(renderer, tokens, stop.Token));
-        KeyLoop(tokens, lan, port, stop, settingsFile);
+        KeyLoop(tokens, lan, port, stop, settingsFile, gameLog);
         stop.Cancel();
         try { serve.Wait(2000); } catch (AggregateException) { }
         return 0;
@@ -119,28 +126,110 @@ internal static class Program
         return ("http://127.0.0.1:2942", null);
     }
 
-    private static string LoadNetwork(string file)
+    /// <summary>One text value from settings.json (Network, GameFolder), or null.</summary>
+    private static string? LoadSetting(string file, string key)
     {
         try
         {
             if (File.Exists(file))
             {
                 using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(file));
-                if (doc.RootElement.TryGetProperty("Network", out JsonElement n) && n.GetString() is { } s) return s;
+                if (doc.RootElement.ValueKind == JsonValueKind.Object &&
+                    doc.RootElement.TryGetProperty(key, out JsonElement n) && n.ValueKind == JsonValueKind.String)
+                    return n.GetString();
             }
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
-        return "";
+        return null;
     }
 
-    private static void SaveNetwork(string file, string network)
+    /// <summary>Writes one text value into settings.json and keeps the others.</summary>
+    private static void SaveSetting(string file, string key, string value)
     {
         try
         {
+            var values = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            foreach (string k in new[] { "Network", "GameFolder" })
+                if (LoadSetting(file, k) is { } v) values[k] = v;
+            values[key] = value;
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            File.WriteAllText(file, JsonSerializer.Serialize(new { Network = network.Trim() }, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(file, JsonSerializer.Serialize(values, new JsonSerializerOptions { WriteIndented = true }));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>
+    /// Key T: shows whether the telemetry is on and turns it on: the user variable for SC 4.10 and user.cfg
+    /// in the game folder(s) for SC 5.0.
+    /// </summary>
+    private static void TelemetryMenu(string settingsFile, string? gameLog)
+    {
+        List<string> folders = TelemetrySwitch.FindChannels(LoadSetting(settingsFile, "GameFolder"), gameLog);
+        if (folders.Count > 9) folders = folders[..9];
+        lock (ConsoleGate)
+        {
+            Console.WriteLine();
+            Console.WriteLine("Telemetrie im Spiel einschalten (SC 4.10 und 5.0)");
+            Console.WriteLine($"  Umgebungsvariable {TelemetrySwitch.Variable} (SC 4.10): " +
+                (TelemetrySwitch.VariableOn() ? "an (true)" : TelemetrySwitch.VariableValue() is { } v ? $"aus ({v})" : "nicht gesetzt"));
+            if (folders.Count == 0)
+                Console.WriteLine("  Kein Spielordner gefunden – mit O den Ordner eingeben (z. B. D:\\StarCitizen\\LIVE).");
+            for (int n = 0; n < folders.Count; n++)
+                Console.WriteLine($"  [{n + 1}] {folders[n]}   {TelemetrySwitch.CfgState(folders[n])} (SC 5.0)");
+            Console.WriteLine("Tasten: J = alles einschalten" + (folders.Count > 0 ? $"   1-{folders.Count} = Variable + nur dieser Ordner" : "") +
+                "   U = nur Umgebungsvariable   O = anderen Ordner eingeben   Esc = abbrechen");
+        }
+
+        List<string>? chosen = null;
+        bool variableOnly = false;
+        while (chosen is null && !variableOnly)
+        {
+            ConsoleKeyInfo key = Console.ReadKey(intercept: true);
+            char c = char.ToUpperInvariant(key.KeyChar);
+            if (key.Key == ConsoleKey.Escape || c == 'N') { Log("Abgebrochen, nichts geändert."); return; }
+            if (c is 'J' or 'Y' or 'A') chosen = folders;
+            else if (c == 'U') variableOnly = true;
+            else if (c is >= '1' and <= '9' && c - '0' <= folders.Count) chosen = [folders[c - '1']];
+            else if (c == 'O')
+            {
+                Write("Ordner (LIVE, PTU … oder der StarCitizen-Ordner darüber): ");
+                string? text = ReadPathLine();
+                if (text is null) { Log("Abgebrochen, nichts geändert."); return; }
+                if (TelemetrySwitch.ResolveFolder(text) is not { } folder) { Log($"Ordner nicht gefunden: {text}"); return; }
+                SaveSetting(settingsFile, "GameFolder", folder);
+                chosen = [folder];
+            }
+        }
+
+        Log(TelemetrySwitch.SetVariable());
+        if (!variableOnly)
+        {
+            foreach (string f in chosen!) Log(TelemetrySwitch.SetCfg(f));
+            if (chosen.Count == 0) Log("Kein Spielordner: für SC 5.0 Taste T und dann O drücken.");
+        }
+        Log(TelemetrySwitch.RestartHint);
+    }
+
+    /// <summary>Reads a folder path key by key (printable characters, at most 260); Enter takes it, Esc cancels (null).</summary>
+    private static string? ReadPathLine()
+    {
+        var text = new System.Text.StringBuilder(260);
+        while (true)
+        {
+            ConsoleKeyInfo key = Console.ReadKey(intercept: true);
+            if (key.Key == ConsoleKey.Enter) { Write("\n"); return text.ToString(); }
+            if (key.Key == ConsoleKey.Escape) { Write("\n"); return null; }
+            if (key.Key == ConsoleKey.Backspace)
+            {
+                if (text.Length > 0) { text.Length--; Write("\b \b"); }
+                continue;
+            }
+            if (!char.IsControl(key.KeyChar) && text.Length < 260)
+            {
+                text.Append(key.KeyChar);
+                Write(key.KeyChar.ToString());
+            }
+        }
     }
 
     /// <summary>Key S: type the allowed networks (empty = automatic). Only private networks are taken.</summary>
@@ -166,7 +255,7 @@ internal static class Program
             return;
         }
         lan.Manual = networks;
-        SaveNetwork(settingsFile, text);
+        SaveSetting(settingsFile, "Network", text.Trim());
         if (networks.Count == 0)
             Log("Netz: automatisch (Netze der Netzwerkkarten).");
         else
@@ -202,7 +291,7 @@ internal static class Program
         }
     }
 
-    private static void KeyLoop(TokenStore tokens, LanFilter lan, int port, CancellationTokenSource stop, string settingsFile)
+    private static void KeyLoop(TokenStore tokens, LanFilter lan, int port, CancellationTokenSource stop, string settingsFile, string? gameLog)
     {
         if (Console.IsInputRedirected)
         {
@@ -237,6 +326,8 @@ internal static class Program
                 AskNetwork(lan, settingsFile);
                 PrintHeader(lan, port, tokens);
             }
+            else if (c == 'T')
+                TelemetryMenu(settingsFile, gameLog);
             else if (c == 'L')
                 PrintHeader(lan, port, tokens);
             else if (c is 'Q' || key.Key == ConsoleKey.Escape)
@@ -259,7 +350,7 @@ internal static class Program
                 "ship" => renderer.Ship is { Length: > 0 } s ? $"im Schiff ({Dashboard.ShipName(s)})" : "im Schiff",
                 "foot" => "zu Fuß",
                 "menu" => "verbunden, Menü / warte auf Spawn",
-                _ => "offline (Spiel nicht gefunden)"
+                _ => TelemetrySwitch.VariableOn() ? "offline (Spiel nicht gefunden)" : "offline (Spiel nicht gefunden – Telemetrie aus? Taste T)"
             };
             if (state != last) { Log($"Star Citizen: {state}"); last = state; }
             if (tokens.AnyWentIdle(ref active)) PrintTokens(tokens);
@@ -282,7 +373,9 @@ internal static class Program
             var allowed = lan.Networks;
             Console.WriteLine((lan.Manual.Count > 0 ? "Erlaubte Netze (eingestellt): " : "Erlaubte Netze (automatisch): ") +
                 (allowed.Count == 0 ? "keine" : string.Join(", ", allowed.Select(LanFilter.Format))));
-            Console.WriteLine("Tasten: N = neuer Token   1-" + tokens.SlotCount + " = Token löschen   S = Netz einstellen   L = Liste/Adresse   Q = Beenden");
+            Console.WriteLine($"Telemetrie: Umgebungsvariable {TelemetrySwitch.Variable} (SC 4.10) " +
+                (TelemetrySwitch.VariableOn() ? "an" : "aus") + ", SC 5.0 über user.cfg – Taste T prüft und schaltet ein");
+            Console.WriteLine("Tasten: N = neuer Token   1-" + tokens.SlotCount + " = Token löschen   S = Netz einstellen   T = Telemetrie einschalten   L = Liste/Adresse   Q = Beenden");
         }
         PrintTokens(tokens);
     }

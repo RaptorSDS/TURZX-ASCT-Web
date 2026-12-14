@@ -40,20 +40,28 @@ Entpacken und `TURZX.SC.Web.exe` starten.
 
 ## Star Citizen vorbereiten
 
-Die Telemetrie-Schnittstelle des Spiels ist standardmäßig aus. `TURZX.SC.Web.exe --enable "…\StarCitizen\LIVE"`
-schaltet sie ein, oder von Hand:
+Die Telemetrie-Schnittstelle des Spiels ist standardmäßig aus. **Taste T** im Fenster zeigt, ob sie an ist, und
+schaltet sie für beide Spielversionen ein:
 
-- **4.x:** Benutzer-Umgebungsvariable `GRPC_CLIENT_SERVER_ENABLED=true` setzen
-- **5.x:** in `LIVE\user.cfg` die Zeile `server.game.telemetry.enabled = 1` eintragen
+- **SC 4.10:** Benutzer-Umgebungsvariable `GRPC_CLIENT_SERVER_ENABLED=true`
+- **SC 5.0:** in `user.cfg` des Spielordners (`LIVE`, `PTU`, …) die Zeile `server.game.telemetry.enabled = 1`;
+  steht dort `= 0`, wird es auf 1 geändert (vorher Sicherung `user.cfg.bak-…`). In 5.0 zusätzlich den
+  Telemetrie-Schalter in den Spieloptionen einschalten.
 
-Danach Star Citizen neu starten. Werte kommen erst, wenn die Figur gespawnt ist.
+Die Spielordner werden gesucht (Ordner der `Game.log`, `…\Roberts Space Industries\StarCitizen\LIVE`,
+`X:\StarCitizen\LIVE` usw. auf allen Laufwerken). Im Menü: **J** = alles einschalten, **1–9** = Variable + nur
+dieser Ordner, **U** = nur die Umgebungsvariable, **O** = anderen Ordner eintippen (wird gemerkt), Esc = abbrechen.
+Ohne Fenster: `TURZX.SC.Web.exe --enable` (alle gefundenen Ordner) oder `--enable "D:\StarCitizen\LIVE"`.
+
+Danach den RSI Launcher ganz beenden (auch Tray-Symbol), neu starten und das Spiel starten. Werte kommen erst,
+wenn die Figur gespawnt ist.
 
 ## Start
 
 ```
 TURZX.SC.Web.exe                     Port 8650, 4 Token-Plätze, max. 3 Tablets gleichzeitig
 TURZX.SC.Web.exe --port 8651 --clients 2 --tokens 3 --no-stars --network 192.168.1.0/24
-TURZX.SC.Web.exe --enable "D:\StarCitizen\LIVE"     Telemetrie im Spiel einschalten (wie bei der Mini)
+TURZX.SC.Web.exe --enable ["D:\StarCitizen\LIVE"]   Telemetrie einschalten (SC 4.10 + 5.0), wie Taste T
 ```
 
 Das Fenster zeigt die Adresse(n) für das Tablet, z. B. `http://192.168.1.20:8650/`. Spieladresse (`Target`,
@@ -67,6 +75,7 @@ Das Fenster zeigt die Adresse(n) für das Tablet, z. B. `http://192.168.1.20:865
 | **N** | neuen 8-stelligen Token im nächsten freien Platz erzeugen |
 | **1 – 4** | Token in diesem Platz löschen (mit J bestätigen); das Tablet ist sofort abgemeldet |
 | **S** | erlaubte Netze eingeben (siehe unten); leer = automatisch |
+| **T** | Telemetrie prüfen und einschalten (Umgebungsvariable für SC 4.10, `user.cfg` für SC 5.0) |
 | **L** | Adresse, erlaubtes Subnetz und Token-Liste neu anzeigen |
 | **Q** / Esc / Strg+C | beenden |
 
