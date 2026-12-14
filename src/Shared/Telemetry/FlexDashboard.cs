@@ -120,7 +120,8 @@ internal sealed class FlexDashboard : IDisposable
     // ---------------------------------------------------------------- layout
 
     /// <summary>A part of a column: its height for a given width, and how to draw it into a box.</summary>
-    private sealed record Block(Func<Graphics, float, float> Height, Action<Graphics, RectangleF> Draw);
+    /// <param name="MinWidth">Logical width the block needs to look right: a column is never scaled up so far that it gets narrower.</param>
+    private sealed record Block(Func<Graphics, float, float> Height, Action<Graphics, RectangleF> Draw, float MinWidth = 0);
 
     /// <summary>
     /// Stacks blocks top to bottom in a box. The column is scaled so it fills the box: down when too tall, up (to
@@ -131,12 +132,16 @@ internal sealed class FlexDashboard : IDisposable
     {
         if (blocks.Count == 0 || box.Width < 4 || box.Height < 4) return;
         float Total(float width) => blocks.Sum(b => b.Height(g, width)) + Gap * (blocks.Count - 1);
+        // Scaling up makes the logical width smaller: stop where a block would get too narrow (e.g. a wide, low
+        // phone screen where a short column would otherwise grow 1.8x and squeeze its text together).
+        float minWidth = blocks.Max(b => b.MinWidth);
+        float maxF = minWidth > 0 ? Math.Clamp(box.Width / minWidth, 1f, 1.8f) : 1.8f;
         float f = 1;
         for (int i = 0; i < 6; i++)
         {
             float total = Total(box.Width / f);
             if (total <= 0) break;
-            float next = Math.Clamp(box.Height / total, 0.35f, 1.8f);
+            float next = Math.Clamp(box.Height / total, 0.35f, maxF);
             if (Math.Abs(next - f) < 0.01f) break;
             // Never let a scaled-up layout overflow: take the smaller step when growing.
             f = next > f ? f + (next - f) * 0.6f : next;
@@ -170,7 +175,8 @@ internal sealed class FlexDashboard : IDisposable
             float lw = r.Width * share - Gap / 2;
             left.Draw(g, new RectangleF(r.X, r.Y, lw, r.Height));
             right.Draw(g, new RectangleF(r.X + lw + Gap, r.Y, r.Width - lw - Gap, r.Height));
-        });
+        },
+        Math.Max(left.MinWidth > 0 ? left.MinWidth / share + Gap : 0, right.MinWidth > 0 ? right.MinWidth / (1 - share) + Gap : 0));
 
     // ---------------------------------------------------------------- ship
 
@@ -371,7 +377,7 @@ internal sealed class FlexDashboard : IDisposable
                 Big(g, r.X, r.Y, cw - 6, "TEMP", temp, Text);
                 Big(g, r.X + cw, r.Y, cw - 6, "PULS", Num(v, "heart", "0"), Text);
                 Big(g, r.X + 2 * cw, r.Y, cw, "LUFT", air is null ? "-" : air.Value ? "OK" : "KEINE", air == false ? Bad : Good);
-            });
+            }, MinWidth: 240);
         string? ev = Str(v, "event");
         var banner = new Block(
             (g, w) => ev is null ? 0 : 30,
@@ -380,8 +386,8 @@ internal sealed class FlexDashboard : IDisposable
                 if (ev is null) return;
                 Color c = ev is "DEAD" or "DOWNED" ? Bad : Warn;
                 using (var pen = new Pen(c, 2f)) g.DrawRectangle(pen, r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2);
-                DrawCentered(g, Fit(g, ev, value, r.Width - 8), value, c, r.X + r.Width / 2, r.Y + 6);
-            });
+                DrawShrunk(g, ev, value, c, r.X + 4, r.Y + 6, r.Width - 8, centre: true);
+            }, MinWidth: ev is null ? 0 : 160);
 
         if (body.Width / Math.Max(1, body.Height) >= 1.9f)
         {
@@ -420,7 +426,7 @@ internal sealed class FlexDashboard : IDisposable
 
     private void Big(Graphics g, float x, float y, float width, string caption, string text, Color color)
     {
-        DrawText(g, caption, small, Dim, x, y);
+        DrawShrunk(g, caption, small, Dim, x, y, width, centre: false);
         DrawShrunk(g, text, big, color, x, y + 12, width, centre: false);
     }
 

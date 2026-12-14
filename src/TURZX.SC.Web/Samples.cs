@@ -16,6 +16,8 @@ internal static class Samples
         ("tablet-14", 2048, 1960),
         ("turzx-4.6", 960, 320), ("turzx-5.2", 1280, 720),
         ("turzx-4.6-hoch", 320, 960), ("turzx-5.2-hoch", 720, 1280),
+        // 5" phone 720 x 1280 in the browser: address bar and Android keys take part of the screen.
+        ("handy-hoch-browser", 720, 1056), ("handy-quer-browser", 1184, 544), ("handy-quer-vollbild", 1280, 720),
     ];
 
     internal static Dictionary<string, object> Values() => new(StringComparer.OrdinalIgnoreCase)
