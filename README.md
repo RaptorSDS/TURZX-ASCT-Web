@@ -1,5 +1,7 @@
 # TURZX ASCT Web – Advanced Ship & Character Telemetry
 
+🇩🇪 Deutsch · 🇬🇧 [English version](README.en.md)
+
 **ASCT** = **A**dvanced **S**hip & **C**haracter **T**elemetry. Früher hieß das Projekt *TURZX SC Web*
 (alte Links auf `TURZX-SC-Web` leitet GitHub hierher weiter).
 
