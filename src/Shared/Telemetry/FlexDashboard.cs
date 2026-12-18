@@ -8,7 +8,7 @@ namespace TURZX.StarCitizen.Bridge;
 
 /// <summary>
 /// The Star Citizen screen for any size and shape: tablets from 800 x 600 to 2048 x 1960 in both orientations,
-/// later also the large Turzx displays (4.6" 960 x 320, 5.2" 1280 x 720, …). Same look as the SC Mini, but the
+/// later also the large Turzx displays (4.6" 960 x 320, 5.2" 1280 x 720, …). Same look as the ASCT Mini, but the
 /// parts arrange themselves for the space: wide = side by side, tall = stacked, and each column is scaled down
 /// only as far as needed. Shows the values chosen in "Tablet-Anzeige Auswahl" (Dec 2026).
 /// Drawn in logical units where the short side of the picture is 320, then scaled to the real pixels.

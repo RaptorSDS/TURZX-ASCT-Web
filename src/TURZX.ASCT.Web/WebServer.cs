@@ -5,7 +5,7 @@ using System.Text;
 
 namespace TURZX.StarCitizen.Web;
 
-/// <summary>What a tablet shows: the whole SC Mini screen, only the ship or only the player.</summary>
+/// <summary>What a tablet shows: the whole ASCT Mini screen, only the ship or only the player.</summary>
 internal enum View { Both, Ship, Player }
 
 /// <summary>The current screen as PNG for one view and pixel size; null while it is not drawn yet.</summary>

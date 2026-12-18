@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    TURZX SC Web: the Star Citizen screen of TURZX SC Mini as a web page for tablets in the same network.
-      dotnet publish src/TURZX.SC.Web -c Release
+    TURZX ASCT Web: the Star Citizen screen of TURZX ASCT Mini as a web page for tablets in the same network.
+      dotnet publish src/TURZX.ASCT.Web -c Release
           exe + DLLs + ships\ (needs the .NET 10 Runtime)
-      dotnet publish src/TURZX.SC.Web -c Release -p:SelfContained=true -p:PublishSingleFile=true
+      dotnet publish src/TURZX.ASCT.Web -c Release -p:SelfContained=true -p:PublishSingleFile=true
           one exe (runs without .NET) + ships\
   -->
   <PropertyGroup>
@@ -18,12 +18,12 @@
     <DebugType>embedded</DebugType>
     <AllowedReferenceRelatedFileExtensions>.none</AllowedReferenceRelatedFileExtensions>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <AssemblyName>TURZX.SC.Web</AssemblyName>
+    <AssemblyName>TURZX.ASCT.Web</AssemblyName>
     <RootNamespace>TURZX.StarCitizen.Web</RootNamespace>
-    <ApplicationIcon>sc-web.ico</ApplicationIcon>
+    <ApplicationIcon>asct-web.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Star Citizen telemetry, values, the dashboard and the stars: the same screen as TURZX SC Mini. -->
+    <!-- Star Citizen telemetry, values, the dashboard and the stars: the same screen as TURZX ASCT Mini. -->
     <Compile Include="../Shared/Telemetry/*.cs" Link="Shared/Telemetry/%(Filename)%(Extension)" />
     <Protobuf Include="../Shared/Telemetry/Protos/sc_telemetry_v1.proto" GrpcServices="Client" Link="Protos/sc_telemetry_v1.proto" />
     <!-- Ship pictures as a folder next to the exe (own pictures can be added there). -->

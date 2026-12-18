@@ -1,6 +1,6 @@
 name: Layout previews
 
-# Draws the screen with sample values in typical tablet and display sizes (TURZX.SC.Web.exe --render-samples)
+# Draws the screen with sample values in typical tablet and display sizes (TURZX.ASCT.Web.exe --render-samples)
 # and puts the pictures on the branch "previews".
 on:
   push:
@@ -19,9 +19,9 @@ jobs:
         with:
           global-json-file: global.json
       - name: Build
-        run: dotnet publish src/TURZX.SC.Web -c Release -o out
+        run: dotnet publish src/TURZX.ASCT.Web -c Release -o out
       - name: Render
-        run: out/TURZX.SC.Web.exe --render-samples previews
+        run: out/TURZX.ASCT.Web.exe --render-samples previews
       - name: Push to branch previews
         shell: pwsh
         run: |

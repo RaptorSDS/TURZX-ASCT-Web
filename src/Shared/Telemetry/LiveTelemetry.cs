@@ -5,7 +5,7 @@ using TURZX.StarCitizen.Bridge.Telemetry;
 
 namespace TURZX.StarCitizen.Bridge;
 
-// The gRPC reader, its live state and the telemetry setup (same as in TURZX SC Mini).
+// The gRPC reader, its live state and the telemetry setup (same as in TURZX ASCT Mini).
 
 /// <summary>Reads the game's telemetry stream into a <see cref="LiveState"/>, reconnecting while the game is closed.</summary>
 internal static class TelemetryReader

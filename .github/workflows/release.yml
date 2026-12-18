@@ -32,10 +32,10 @@ jobs:
           "name=$name" >> $env:GITHUB_OUTPUT
 
       - name: Publish (needs .NET 10 Runtime)
-        run: dotnet publish src/TURZX.SC.Web -c Release -p:Version=${{ steps.version.outputs.number }} -o out/framework
+        run: dotnet publish src/TURZX.ASCT.Web -c Release -p:Version=${{ steps.version.outputs.number }} -o out/framework
 
       - name: Publish (standalone single exe)
-        run: dotnet publish src/TURZX.SC.Web -c Release -p:Version=${{ steps.version.outputs.number }} -p:SelfContained=true -p:PublishSingleFile=true -o out/standalone
+        run: dotnet publish src/TURZX.ASCT.Web -c Release -p:Version=${{ steps.version.outputs.number }} -p:SelfContained=true -p:PublishSingleFile=true -o out/standalone
 
       - name: Pack
         shell: pwsh
@@ -46,13 +46,13 @@ jobs:
             Copy-Item README.md "out/$d/README.md"
             Get-ChildItem "out/$d" -Filter *.pdb | Remove-Item
           }
-          Compress-Archive -Path out/framework/* -DestinationPath "dist/TURZX-SC-Web-$n-win-x64.zip"
-          Compress-Archive -Path out/standalone/* -DestinationPath "dist/TURZX-SC-Web-$n-win-x64-standalone.zip"
+          Compress-Archive -Path out/framework/* -DestinationPath "dist/TURZX-ASCT-Web-$n-win-x64.zip"
+          Compress-Archive -Path out/standalone/* -DestinationPath "dist/TURZX-ASCT-Web-$n-win-x64-standalone.zip"
           Get-ChildItem dist | Format-Table Name, Length
 
       - uses: actions/upload-artifact@v4
         with:
-          name: TURZX-SC-Web-${{ steps.version.outputs.name }}
+          name: TURZX-ASCT-Web-${{ steps.version.outputs.name }}
           path: dist/*.zip
 
       - name: Attach to release

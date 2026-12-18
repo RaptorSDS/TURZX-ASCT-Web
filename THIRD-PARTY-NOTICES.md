@@ -1,6 +1,6 @@
 # Third-party notices / Fremdteile
 
-TURZX SC Web (Copyright (c) 2026 Tobias, GitHub: RaptorSDS) is licensed under the PolyForm Noncommercial
+TURZX ASCT Web (Copyright (c) 2026 Tobias, GitHub: RaptorSDS) is licensed under the PolyForm Noncommercial
 License 1.0.0 (see `LICENSE`). The parts listed below come from other projects and keep their own licenses.
 
 ## Star Citizen telemetry API description
@@ -20,7 +20,7 @@ Data from the Star Citizen Wiki API, https://api.star-citizen.wiki (https://gith
 generated with `update-ship-kinds.ps1`. Ship names are property of Cloud Imperium Games. The PolyForm license
 of this project covers only the mapping to picture kinds, not the names themselves.
 
-The ship-class pictures in `ships/_*.png` were drawn by a program of TURZX SC Mini (same author) and are
+The ship-class pictures in `ships/_*.png` were drawn by a program of TURZX ASCT Mini (same author) and are
 covered by this project's license.
 
 ## NuGet packages (included in the release builds)

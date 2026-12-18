@@ -4,7 +4,7 @@ using TURZX.StarCitizen.Bridge;
 
 namespace TURZX.StarCitizen.Web;
 
-// Star Citizen screen of the SC Mini as a web page for tablets in the same network (see README.md).
+// Star Citizen screen of the ASCT Mini as a web page for tablets in the same network (see README.md).
 internal static class Program
 {
     private static readonly Lock ConsoleGate = new();
@@ -30,16 +30,16 @@ internal static class Program
                 case "--no-stars": stars = false; break;
                 case "--enable":
                     string? folderArg = i + 1 < args.Length && !args[i + 1].StartsWith("--") ? args[++i] : null;
-                    string appFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TURZX.SC.Web");
+                    string appFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TURZX.SC.Web") /* folder name kept from before the ASCT rename */;
                     return TelemetrySwitch.EnableFromCommandLine(folderArg, LoadSetting(Path.Combine(appFolder, "settings.json"), "GameFolder"), gameLog);
                 case "--render-samples": return Samples.Render(Next() ?? "samples");
                 case "-h" or "--help" or "/?":
                     Console.WriteLine("""
-                        TURZX SC Web: der Star-Citizen-Bildschirm der SC Mini als Webseite fürs Tablet (gleiches Netz).
+                        TURZX ASCT Web: der Star-Citizen-Bildschirm der ASCT Mini als Webseite fürs Tablet (gleiches Netz).
 
-                          TURZX.SC.Web.exe [--port 8650] [--clients 3] [--tokens 4] [--target http://127.0.0.1:2942]
+                          TURZX.ASCT.Web.exe [--port 8650] [--clients 3] [--tokens 4] [--target http://127.0.0.1:2942]
                                            [--gamelog <Game.log>] [--no-stars] [--network 192.168.1.0/24]
-                          TURZX.SC.Web.exe --enable [<StarCitizen\LIVE>]   Telemetrie im Spiel einschalten (SC 4.10 + 5.0)
+                          TURZX.ASCT.Web.exe --enable [<StarCitizen\LIVE>]   Telemetrie im Spiel einschalten (SC 4.10 + 5.0)
 
                         --network: erlaubte Netze (z. B. "192.168.1.0/24, 192.168.2.0/24" oder "auto" = Netze der
                         Netzwerkkarten). Nur private Netze; Internet-Adressen und localhost werden abgelehnt.
@@ -60,16 +60,16 @@ internal static class Program
         slotCount = Math.Clamp(slotCount, 1, 9);
         maxClients = Math.Clamp(maxClients, 1, slotCount);
 
-        using var mutex = new Mutex(true, $@"Local\TURZX.SC.Web.{port}", out bool first);
+        using var mutex = new Mutex(true, $@"Local\TURZX.SC.Web.{port}" /* name kept: old and new exe never share a port */, out bool first);
         if (!first)
         {
-            Console.Error.WriteLine($"TURZX SC Web läuft schon auf Port {port}.");
+            Console.Error.WriteLine($"TURZX ASCT Web läuft schon auf Port {port}.");
             return 1;
         }
 
         Console.OutputEncoding = System.Text.Encoding.UTF8;
-        Console.Title = "TURZX SC Web";
-        string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TURZX.SC.Web");
+        Console.Title = "TURZX ASCT Web";
+        string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TURZX.SC.Web") /* folder name kept from before the ASCT rename */;
         var tokens = new TokenStore(Path.Combine(folder, "tokens.json"), slotCount, maxClients);
         var lan = new LanFilter();
         string settingsFile = Path.Combine(folder, "settings.json");
@@ -108,7 +108,7 @@ internal static class Program
         return 0;
     }
 
-    /// <summary>Game address from the SC Mini settings, when it has some.</summary>
+    /// <summary>Game address from the ASCT Mini settings, when it has some.</summary>
     private static (string Target, string? GameLog) MiniTarget()
     {
         string file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TURZX.SC.Mini", "settings.json");
@@ -362,7 +362,7 @@ internal static class Program
         lock (ConsoleGate)
         {
             Console.WriteLine();
-            Console.WriteLine("TURZX SC Web – Star-Citizen-Bildschirm fürs Tablet");
+            Console.WriteLine("TURZX ASCT Web – Star-Citizen-Bildschirm fürs Tablet");
             Console.WriteLine("Auf dem Tablet (gleiches WLAN/Netz) im Browser öffnen:");
             IPAddress[] own = lan.OwnIPv4().ToArray();
             foreach (IPAddress ip in own)

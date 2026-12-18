@@ -1,15 +1,27 @@
-# TURZX SC Web
+# TURZX ASCT Web – Advanced Ship & Character Telemetry
+
+**ASCT** = **A**dvanced **S**hip & **C**haracter **T**elemetry. Früher hieß das Projekt *TURZX SC Web*
+(alte Links auf `TURZX-SC-Web` leitet GitHub hierher weiter).
 
 **Star Citizen auf dem Tablet.** Ein kleines Windows-Konsolenprogramm, das die lokale Star-Citizen-Telemetrie
-liest, daraus das Cockpit-Dashboard von [TURZX SC Mini](https://github.com/RaptorSDS/TURZX-SC-Mini) malt und es
+liest, daraus das Cockpit-Dashboard von [TURZX ASCT Mini](https://github.com/RaptorSDS/TURZX-ASCT-Mini) malt und es
 als Webseite an Tablets **im eigenen Heimnetz** schickt: geschützt mit 8-stelligen Tokens, die man am PC per
 Taste erzeugt und wieder löscht.
 
 Erstellt von **Tobias ([@RaptorSDS](https://github.com/RaptorSDS))**. Nur für nicht-kommerzielle Nutzung,
 siehe [Lizenz](#lizenz).
 
-> Inoffizielles Fan-Projekt. Nicht verbunden mit Cloud Imperium Games oder Roberts Space Industries.
-> Star Citizen® ist eine Marke von Cloud Imperium Rights LLC.
+> ⚠️ **Warnhinweis**
+> * **Inoffiziell:** ASCT ist für Star Citizen, aber inoffiziell und unabhängig; weder von Roberts Space Industries
+>   noch von Cloud Imperium Games unterstützt oder befürwortet. *This project is unofficial and independent. It is
+>   neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.* Star Citizen® ist eine
+>   Marke von Cloud Imperium Rights LLC.
+> * **Nur im eigenen lokalen Netz (LAN/WLAN zu Hause):** nur mit eigenen Geräten im eigenen Heimnetz benutzen.
+>   **Keine** Portfreigabe/Weiterleitung im Router, kein VPN-/Internet-Zugang von außen, nicht in öffentlichen
+>   oder fremden WLANs (Hotel, LAN-Party, Firma). Das Programm lässt nur private Netze zu, ein offenes Netz macht
+>   es trotzdem unsicher.
+> * Im Spiel (ab SC 5.0) **„Local Services Access“ auf „Local Only“** lassen – nie „External“.
+> * Kontakt (Support und Datenschutz): Tobias, raptorsds@googlemail.com, oder [GitHub-Issues](../../issues).
 
 ## Funktionen
 
@@ -17,7 +29,7 @@ siehe [Lizenz](#lizenz).
 - Bild wird genau für den Bildschirm des Tablets gemalt, das Layout passt sich an: scharf vom 5"-Tablet (800 × 600) bis zum 14"-Tablet (2048 × 1960), hoch wie quer
 - Pro Tablet wählbar: **Beides**, nur **Schiff** oder nur **Spieler**
 - Nur private Heimnetze (automatisch oder selbst eingegeben), Token-Anmeldung, höchstens 3 Tablets gleichzeitig
-- Läuft neben TURZX SC Mini, braucht kein Display am PC
+- Läuft neben TURZX ASCT Mini, braucht kein Display am PC
 
 ![Tablet quer, Ansicht Beides](docs/vorschau-tablet-quer.png)
 
@@ -33,10 +45,10 @@ Fertige Programme gibt es unter **[Releases](../../releases/latest)**:
 
 | Datei | Inhalt |
 | --- | --- |
-| `TURZX-SC-Web-…-win-x64.zip` | EXE + DLLs + `ships`, braucht die [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
-| `TURZX-SC-Web-…-win-x64-standalone.zip` | eine EXE + `ships`, läuft ohne installiertes .NET |
+| `TURZX-ASCT-Web-…-win-x64.zip` | EXE + DLLs + `ships`, braucht die [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
+| `TURZX-ASCT-Web-…-win-x64-standalone.zip` | eine EXE + `ships`, läuft ohne installiertes .NET |
 
-Entpacken und `TURZX.SC.Web.exe` starten.
+Entpacken und `TURZX.ASCT.Web.exe` starten.
 
 ## Star Citizen vorbereiten
 
@@ -51,7 +63,7 @@ schaltet sie für beide Spielversionen ein:
 Die Spielordner werden gesucht (Ordner der `Game.log`, `…\Roberts Space Industries\StarCitizen\LIVE`,
 `X:\StarCitizen\LIVE` usw. auf allen Laufwerken). Im Menü: **J** = alles einschalten, **1–9** = Variable + nur
 dieser Ordner, **U** = nur die Umgebungsvariable, **O** = anderen Ordner eintippen (wird gemerkt), Esc = abbrechen.
-Ohne Fenster: `TURZX.SC.Web.exe --enable` (alle gefundenen Ordner) oder `--enable "D:\StarCitizen\LIVE"`.
+Ohne Fenster: `TURZX.ASCT.Web.exe --enable` (alle gefundenen Ordner) oder `--enable "D:\StarCitizen\LIVE"`.
 
 Danach den RSI Launcher ganz beenden (auch Tray-Symbol), neu starten und das Spiel starten. Werte kommen erst,
 wenn die Figur gespawnt ist.
@@ -59,9 +71,9 @@ wenn die Figur gespawnt ist.
 ## Start
 
 ```
-TURZX.SC.Web.exe                     Port 8650, 4 Token-Plätze, max. 3 Tablets gleichzeitig
-TURZX.SC.Web.exe --port 8651 --clients 2 --tokens 3 --no-stars --network 192.168.1.0/24
-TURZX.SC.Web.exe --enable ["D:\StarCitizen\LIVE"]   Telemetrie einschalten (SC 4.10 + 5.0), wie Taste T
+TURZX.ASCT.Web.exe                     Port 8650, 4 Token-Plätze, max. 3 Tablets gleichzeitig
+TURZX.ASCT.Web.exe --port 8651 --clients 2 --tokens 3 --no-stars --network 192.168.1.0/24
+TURZX.ASCT.Web.exe --enable ["D:\StarCitizen\LIVE"]   Telemetrie einschalten (SC 4.10 + 5.0), wie Taste T
 ```
 
 Das Fenster zeigt die Adresse(n) für das Tablet, z. B. `http://192.168.1.20:8650/`. Spieladresse (`Target`,
@@ -104,7 +116,7 @@ Beim ersten Start fragt Windows nach dem Zugriff: **Private Netzwerke** erlauben
 eine Regel nur für das lokale Subnetz:
 
 ```
-netsh advfirewall firewall add rule name="TURZX SC Web" dir=in action=allow protocol=TCP localport=8650 remoteip=localsubnet profile=private
+netsh advfirewall firewall add rule name="TURZX ASCT Web" dir=in action=allow protocol=TCP localport=8650 remoteip=localsubnet profile=private
 ```
 
 ## Auf dem Tablet
@@ -113,14 +125,14 @@ Adresse im Browser öffnen, Token eingeben, fertig. Das Bild wird **genau für d
 gemalt (echte Pixel, bis ca. 7 Megapixel) und das Layout richtet sich nach dessen Form: breit = Teile
 nebeneinander, hoch = untereinander, nichts wird gestreckt oder abgeschnitten. Scharf vom 5"-Tablet
 (800 x 600) bis zum 14"-Tablet (2048 x 1960), hochkant wie quer. Dasselbe Layout zeigt
-[TURZX SC Mini](https://github.com/RaptorSDS/TURZX-SC-Mini) ab v1.4.0 auf den großen Turzx-USB-Displays
+[TURZX ASCT Mini](https://github.com/RaptorSDS/TURZX-ASCT-Mini) ab v1.4.0 auf den großen Turzx-USB-Displays
 (ab 4,6": 960 x 320, 5,2" 1280 x 720 usw.), quer oder hochkant.
 
 Jedes Tablet wählt seine **Ansicht**:
 
 | Ansicht | Inhalt |
 | --- | --- |
-| **Beides** | Schiff und Spieler zusammen, wie TURZX SC Mini (quer nebeneinander, hochkant untereinander) |
+| **Beides** | Schiff und Spieler zusammen, wie TURZX ASCT Mini (quer nebeneinander, hochkant untereinander) |
 | **Schiff** | Schiffsname, Master Mode, Schild-Ring mit Schiffsbild, Speed, Höhe, Kurs, G, H2/QT/Schild/Hülle, Status-Chips (Fahrwerk, Licht, Türen, Coupled, Cruise, Begrenzer, Schwerkraft-Ausgleich, Umbau, Restlicht, Gimbal Lock, Stagger, Täuschkörper, G-Grenze) und die 10 Cockpit-Warnlampen (gelb/rot, blinkend) |
 | **Spieler** | Fortbewegung und Rolle, aUEC, Gesundheit, O2, Essen, Wasser, Außentemperatur, Puls, Luft, letztes Ereignis |
 
@@ -132,15 +144,15 @@ weniger Daten für schwaches WLAN), **Abmelden**. Tipp: „Zum Startbildschirm h
 ohne Browserleiste. Display-an-lassen klappt im Browser ohne HTTPS meist nicht: in den Tablet-Einstellungen
 die Bildschirm-Zeitsperre hochsetzen.
 
-Vorschaubilder in allen Größen: `TURZX.SC.Web.exe --render-samples <Ordner>` malt sie mit Beispielwerten.
+Vorschaubilder in allen Größen: `TURZX.ASCT.Web.exe --render-samples <Ordner>` malt sie mit Beispielwerten.
 
 ## Selbst bauen
 
 Voraussetzung: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```powershell
-dotnet publish src\TURZX.SC.Web -c Release -o out\framework
-dotnet publish src\TURZX.SC.Web -c Release -p:SelfContained=true -p:PublishSingleFile=true -o out\standalone
+dotnet publish src\TURZX.ASCT.Web -c Release -o out\framework
+dotnet publish src\TURZX.ASCT.Web -c Release -p:SelfContained=true -p:PublishSingleFile=true -o out\standalone
 ```
 
 Der Ordner `ships` gehört neben die EXE. Ein GitHub-Release baut beide ZIPs automatisch
@@ -150,8 +162,8 @@ Der Ordner `ships` gehört neben die EXE. Ein GitHub-Release baut beide ZIPs aut
 
 | Ordner | Inhalt |
 | --- | --- |
-| `src/TURZX.SC.Web` | Konsole, Token-Verwaltung, Subnetz-Filter, kleiner HTTP-Server, Bild-Erzeugung, Webseiten (`wwwroot`) |
-| `src/Shared/Telemetry` | gRPC-Telemetrie, Werte, Dashboard-Zeichnung, Schiffsbilder-Auswahl, Sterne (wie TURZX SC Mini) |
+| `src/TURZX.ASCT.Web` | Konsole, Token-Verwaltung, Subnetz-Filter, kleiner HTTP-Server, Bild-Erzeugung, Webseiten (`wwwroot`) |
+| `src/Shared/Telemetry` | gRPC-Telemetrie, Werte, Dashboard-Zeichnung, Schiffsbilder-Auswahl, Sterne (wie TURZX ASCT Mini) |
 | `ships` | Schiffsklassen-Bilder und Zuordnung `ship-kinds.json` |
 
 ## Quellen und Danksagung

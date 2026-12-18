@@ -1,4 +1,4 @@
-// TURZX SC Web viewer: asks the PC once a second for the screen, drawn for exactly this tablet's screen.
+// TURZX ASCT Web viewer: asks the PC once a second for the screen, drawn for exactly this tablet's screen.
 "use strict";
 (() => {
   const img = document.getElementById("screen");

@@ -1,9 +1,10 @@
 <Project>
   <PropertyGroup>
-    <Product>TURZX SC Web</Product>
+    <Product>TURZX ASCT Web</Product>
     <Authors>Tobias (RaptorSDS)</Authors>
     <Copyright>Copyright (c) 2026 Tobias (RaptorSDS). PolyForm Noncommercial 1.0.0</Copyright>
     <Version Condition="'$(Version)' == ''">1.0.0</Version>
-    <AssemblyTitle>TURZX SC Web</AssemblyTitle>
+    <AssemblyTitle>TURZX ASCT Web – Advanced Ship &amp; Character Telemetry</AssemblyTitle>
+    <Description>TURZX ASCT Web – Advanced Ship &amp; Character Telemetry for Star Citizen (unofficial)</Description>
   </PropertyGroup>
 </Project>

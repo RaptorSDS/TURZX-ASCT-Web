@@ -1,6 +1,6 @@
 # Downloads every Star Citizen vehicle from the Star Citizen Wiki API (api.star-citizen.wiki) and writes
 # ships\ship-kinds.json: game class name -> picture kind (fighter, heavy, ...).
-# SC Mini looks the current ship up there first, so every ship gets the right picture.
+# ASCT Mini looks the current ship up there first, so every ship gets the right picture.
 # Run again after a patch with new ships:  pwsh -File ships\update-ship-kinds.ps1
 param([string]$Out = (Join-Path $PSScriptRoot 'ship-kinds.json'))
 $ErrorActionPreference = 'Stop'
