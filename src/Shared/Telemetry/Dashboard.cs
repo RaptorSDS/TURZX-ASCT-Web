@@ -33,7 +33,7 @@ internal sealed class Dashboard : IDisposable
 
     private readonly ShipImages ships;
     private readonly FontFamily family;
-    private readonly Font small, label, value, big, title, chip;
+    private readonly Font small, label, value, big, title, chip, chipSmall;
 
     public Dashboard(string? shipsFolder)
     {
@@ -42,6 +42,7 @@ internal sealed class Dashboard : IDisposable
             .Select(TryFamily).FirstOrDefault(f => f is not null) ?? FontFamily.GenericSansSerif;
         small = new Font(family, 8.5f, FontStyle.Regular, GraphicsUnit.Point);
         chip = new Font(family, 9f, FontStyle.Bold, GraphicsUnit.Point);
+        chipSmall = new Font(family, 7.5f, FontStyle.Bold, GraphicsUnit.Point);
         label = new Font(family, 9.5f, FontStyle.Regular, GraphicsUnit.Point);
         value = new Font(family, 12f, FontStyle.Bold, GraphicsUnit.Point);
         big = new Font(family, 20f, FontStyle.Bold, GraphicsUnit.Point);
@@ -77,7 +78,7 @@ internal sealed class Dashboard : IDisposable
         string state = Str(v, "state") ?? "offline";
         if (state == "ship") lastShip = new Dictionary<string, object>(v, StringComparer.OrdinalIgnoreCase);
 
-        if (state is "offline" or "menu")
+        if (state is "offline" or "menu" or "auth" or "stale" or "nopass")
         {
             DrawOffline(g, state, Str(v, "idle_hint"), w, h);
             return bmp;
@@ -115,12 +116,7 @@ internal sealed class Dashboard : IDisposable
 
         // Centre: silhouette inside the shield ring, hull bar below.
         var box = new Rectangle(92, 42, 136, 168);
-        double? shield = Frac(v, "shield");
-        Color ring = dimmed ? Line : shield is null ? Line : shield < 0.25 ? Bad : shield < 0.6 ? Warn : Accent;
-        using (var pen = new Pen(Color.FromArgb(60, ring), 2f)) g.DrawEllipse(pen, box);
-        if (shield is { } s && !dimmed)
-            using (var pen = new Pen(ring, 5f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                if (s > 0.005) g.DrawArc(pen, box, -90, (float)(360 * Math.Clamp(s, 0, 1)));
+        ShieldRing.Draw(g, box, v, dimmed);
 
         Rectangle inner = Rectangle.Inflate(box, -22, -26);
         ships.Draw(g, inner, v, dimmed ? Dim : Accent, dimmed);
@@ -143,10 +139,7 @@ internal sealed class Dashboard : IDisposable
 
         // Status chips.
         int x = 8;
-        x = Chip(g, x, 260, "GEAR " + (Str(v, "gear") ?? "-"), Str(v, "gear") == "DOWN" ? Good : Dim, dimmed);
-        x = Chip(g, x, 260, "LIGHT", Bool(v, "lights") == true ? Accent : Dim, dimmed);
-        Chip(g, x, 260, Bool(v, "coupled") == false ? "DECOUPL." : "COUPLED", Bool(v, "coupled") == false ? Warn : Dim, dimmed);
-        SecondChipRow(g, v, 8, 280, dimmed);
+        ChipRow(g, v, x, 266, Width - 8, dimmed);
 
         // Warning lights.
         // Warning lights: major (red, with "!") first, then minor ones in amber, like the cockpit shows them.
@@ -158,14 +151,14 @@ internal sealed class Dashboard : IDisposable
             if (major.Length > 0)
             {
                 string text = Fit(g, "! " + major, value, 304);
-                DrawText(g, text, value, Bad, wx, 300);
+                DrawText(g, text, value, Bad, wx, 292);
                 wx += g.MeasureString(text, value).Width + 6;   // GDI+ drops a trailing space, so add the gap by hand
             }
             if (minor.Length > 0 && wx < 300)
-                DrawText(g, Fit(g, minor, value, (int)(312 - wx)), value, Warn, wx, 300);
+                DrawText(g, Fit(g, minor, value, (int)(312 - wx)), value, Warn, wx, 292);
         }
         else
-            DrawText(g, Str(v, "maker") is { Length: > 0 } maker ? Fit(g, maker.ToUpperInvariant(), small, 304) : "", small, Dim, 8, 303);
+            DrawText(g, Str(v, "maker") is { Length: > 0 } maker ? Fit(g, maker.ToUpperInvariant(), small, 304) : "", small, Dim, 8, 296);
     }
 
     /// <summary>4.10 sends the entity name, e.g. GLSN_Shiv_927340982679: drop the maker code and the id -> "Shiv".</summary>
@@ -200,12 +193,7 @@ internal sealed class Dashboard : IDisposable
 
         // Ship in the shield ring on the left, flight values beside it.
         var box = new Rectangle(6, 38, 104, 128);
-        double? shield = Frac(v, "shield");
-        Color ring = dimmed ? Line : shield is null ? Line : shield < 0.25 ? Bad : shield < 0.6 ? Warn : Accent;
-        using (var pen = new Pen(Color.FromArgb(60, ring), 2f)) g.DrawEllipse(pen, box);
-        if (shield is { } s && !dimmed)
-            using (var pen = new Pen(ring, 5f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                if (s > 0.005) g.DrawArc(pen, box, -90, (float)(360 * Math.Clamp(s, 0, 1)));
+        ShieldRing.Draw(g, box, v, dimmed);
         ships.Draw(g, Rectangle.Inflate(box, -17, -20), v, dimmed ? Dim : Accent, dimmed);
         if (dimmed) DrawCentered(g, "NICHT AN BORD", small, Dim, box.X + box.Width / 2, box.Bottom - 17);
 
@@ -221,10 +209,7 @@ internal sealed class Dashboard : IDisposable
         HBar(g, 124, 204, 110, "HULL", Frac(v, "hull"), dimmed);
 
         int x = 6;
-        x = Chip(g, x, 238, "GEAR " + (Str(v, "gear") ?? "-"), Str(v, "gear") == "DOWN" ? Good : Dim, dimmed);
-        x = Chip(g, x, 238, "LIGHT", Bool(v, "lights") == true ? Accent : Dim, dimmed);
-        Chip(g, x, 238, Bool(v, "coupled") == false ? "DECOUPL." : "COUPLED", Bool(v, "coupled") == false ? Warn : Dim, dimmed);
-        SecondChipRow(g, v, 6, 262, dimmed);
+        ChipRow(g, v, x, 244, w - 4, dimmed);
 
         string major = Str(v, "warnings_major") ?? "";
         string minor = Str(v, "warnings_minor") ?? (major.Length == 0 ? Str(v, "warnings") ?? "" : "");
@@ -234,14 +219,14 @@ internal sealed class Dashboard : IDisposable
             if (major.Length > 0)
             {
                 string text = Fit(g, "! " + major, value, w - 12);
-                DrawText(g, text, value, Bad, wx, 290);
+                DrawText(g, text, value, Bad, wx, 276);
                 wx += g.MeasureString(text, value).Width + 6;   // GDI+ drops a trailing space, so add the gap by hand
             }
             if (minor.Length > 0 && wx < w - 20)
-                DrawText(g, Fit(g, minor, value, (int)(w - 6 - wx)), value, Warn, wx, 290);
+                DrawText(g, Fit(g, minor, value, (int)(w - 6 - wx)), value, Warn, wx, 276);
         }
         else
-            DrawText(g, Str(v, "maker") is { Length: > 0 } maker ? Fit(g, maker.ToUpperInvariant(), small, w - 12) : "", small, Dim, 6, 294);
+            DrawText(g, Str(v, "maker") is { Length: > 0 } maker ? Fit(g, maker.ToUpperInvariant(), small, w - 12) : "", small, Dim, 6, 280);
     }
 
     private void DrawPilotWide(Graphics g, IReadOnlyDictionary<string, object> v)
@@ -316,7 +301,8 @@ internal sealed class Dashboard : IDisposable
         int cx = width / 2, cy = height / 2;
         using (var pen = new Pen(Frame, 2f)) g.DrawEllipse(pen, cx - 80, cy - 80, 160, 160);
         DrawCentered(g, "STAR CITIZEN", title, Text, cx, cy - 16);
-        DrawCentered(g, state == "menu" ? "warte auf Spawn" : "offline", label, Accent, cx, cy + 8);
+        DrawCentered(g, state switch { "menu" => "warte auf Spawn", "auth" => "Passphrase falsch", "stale" => "keine neuen Daten", "nopass" => "keine Passphrase im Spiel", _ => "offline" },
+            label, state is "auth" or "stale" or "nopass" ? Warn : Accent, cx, cy + 8);
         // SC API idle timer: changes only at 15/10/5/3 min, so the display gets a new tile only then.
         if (hint is not null) DrawCentered(g, hint, label, Warn, cx, Math.Min(cy + 100, height - 24));
     }
@@ -365,8 +351,9 @@ internal sealed class Dashboard : IDisposable
     /// Status chip. Active (a colour other than Dim): filled in that colour with black bold text, readable at low
     /// backlight. Inactive: dark panel, light frame and near-white text. Not on board: all dimmed.
     /// </summary>
-    private int Chip(Graphics g, int x, int y, string text, Color color, bool dimmed)
+    private int Chip(Graphics g, int x, int y, string text, Color color, bool dimmed, Font? font = null)
     {
+        Font chip = font ?? this.chip;
         const int h = 18;
         bool active = !dimmed && color != Dim;
         int w = (int)Math.Ceiling(g.MeasureString(text, chip).Width) + 5;
@@ -378,16 +365,36 @@ internal sealed class Dashboard : IDisposable
 
     private static readonly Color ChipText = Color.FromArgb(225, 236, 245);
 
-    /// <summary>Countermeasures, cruise control (the telemetry has no autopilot field), doors open/shut, night vision.</summary>
-    private void SecondChipRow(Graphics g, IReadOnlyDictionary<string, object> v, int x, int y, bool dimmed)
+    /// <summary>
+    /// All status chips in one row: gear, lights, coupled, countermeasures, cruise control (the telemetry has
+    /// no autopilot field), doors, night vision. Long labels when they fit, otherwise short ones.
+    /// The state is in the colour: filled = on / attention, outlined = off.
+    /// </summary>
+    private void ChipRow(Graphics g, IReadOnlyDictionary<string, object> v, int x, int y, int right, bool dimmed)
     {
-        x = Chip(g, x, y, $"CM {Num(v, "decoys", "0")}/{Num(v, "noise", "0")}", Dim, dimmed);
-        x = Chip(g, x, y, "CRUISE", Bool(v, "cruise") == true ? Accent : Dim, dimmed);
+        string? gear = Str(v, "gear");
+        bool decoupled = Bool(v, "coupled") == false;
+        string cm = $"{Num(v, "decoys", "0")}/{Num(v, "noise", "0")}";
         string? doors = Str(v, "doors");
+        var chips = new List<(string Long, string Short, Color Color)>
+        {
+            ("GEAR", "GEAR", gear == "DOWN" ? Good : gear == "MOVING" ? Warn : Dim),
+            ("LIGHT", "LGT", Bool(v, "lights") == true ? Accent : Dim),
+            (decoupled ? "DECPL" : "CPL", decoupled ? "DCPL" : "CPL", decoupled ? Warn : Dim),
+            ("CM " + cm, cm, Dim),
+            ("CRUISE", "CRZ", Bool(v, "cruise") == true ? Accent : Dim),
+        };
         if (doors is "OPENED" or "CLOSED")
-            x = Chip(g, x, y, doors == "OPENED" ? "DOORS OPEN" : Bool(v, "locked") == true ? "DOORS LOCK" : "DOORS SHUT",
-                doors == "OPENED" ? Warn : Dim, dimmed);
-        Chip(g, x, y, "NV", Bool(v, "nightvision") == true ? Good : Dim, dimmed);
+            chips.Add(doors == "OPENED" ? ("DOOR", "DOOR", Warn) : Bool(v, "locked") == true ? ("LOCK", "LOCK", Dim) : ("DOOR", "DOOR", Dim));
+        chips.Add(("NV", "NV", Bool(v, "nightvision") == true ? Good : Dim));
+
+        float RowWidth(bool longLabels, Font font) =>
+            chips.Sum(c => (float)Math.Ceiling(g.MeasureString(longLabels ? c.Long : c.Short, font).Width) + 5 + 3) - 3;
+        // Long labels, else short ones, else short ones in a smaller font.
+        bool useLong = x + RowWidth(true, chip) <= right;
+        Font font = useLong || x + RowWidth(false, chip) <= right ? chip : chipSmall;
+        foreach (var c in chips)
+            x = Chip(g, x, y, useLong ? c.Long : c.Short, c.Color, dimmed, font);
     }
 
     /// <summary>Highest G of this flight, small under the G value.</summary>
@@ -477,6 +484,66 @@ internal sealed class Dashboard : IDisposable
     public void Dispose()
     {
         ships.Dispose();
-        small.Dispose(); label.Dispose(); value.Dispose(); big.Dispose(); title.Dispose(); chip.Dispose();
+        small.Dispose(); label.Dispose(); value.Dispose(); big.Dispose(); title.Dispose(); chip.Dispose(); chipSmall.Dispose();
+    }
+}
+
+/// <summary>The shield ring round the ship picture, shared by both dashboards. SC 5.0 sends the shield per face
+/// (shields.faces, officially in the order Front, Back, Left, Right: 2 faces = front/back, 4 = quadrants): then each
+/// face gets its own sector (front up, back down, left/right at the sides), its arc as long and as coloured as that
+/// face is strong. A bubble shield (1 face) or only the overall level: the single arc from before.</summary>
+internal static class ShieldRing
+{
+    private static readonly Color Line = Color.FromArgb(70, 112, 140);
+    private static readonly Color Accent = Color.FromArgb(90, 220, 255);
+    private static readonly Color Warn = Color.FromArgb(255, 196, 30);
+    private static readonly Color Bad = Color.FromArgb(255, 85, 85);
+
+    private static Color Strength(double f) => f < 0.25 ? Bad : f < 0.6 ? Warn : Accent;
+
+    public static void Draw(Graphics g, RectangleF box, IReadOnlyDictionary<string, object> v, bool dimmed, float thickness = 5f)
+    {
+        double? level = Frac(v, "shield");
+        Color ring = dimmed || level is null ? Line : Strength(level.Value);
+        using (var pen = new Pen(Color.FromArgb(60, ring), 2f)) g.DrawEllipse(pen, box);
+        if (dimmed || level is null) return;
+
+        int faces = v.TryGetValue("shield_faces", out object? o) && o is long n ? (int)n : 0;
+        if (faces < 2)
+        {
+            if (level > 0.005)
+                using (var pen = new Pen(ring, thickness) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    g.DrawArc(pen, box, -90, (float)(360 * level.Value));
+            return;
+        }
+
+        // GDI angles: 0 = 3 o'clock, clockwise. Each sector: centre angle and width.
+        (string Key, float Centre, float Sweep)[] sectors = faces switch
+        {
+            2 => [("shield_front", 270, 180), ("shield_back", 90, 180)],
+            4 => [("shield_front", 270, 90), ("shield_right", 0, 90), ("shield_back", 90, 90), ("shield_left", 180, 90)],
+            _ => Enumerable.Range(0, faces).Select(i => ($"shield_f{i + 1}", 270f + 360f * i / faces, 360f / faces)).ToArray(),
+        };
+        const float Gap = 8;
+        foreach ((string key, float centre, float sweep) in sectors)
+            Sector(g, box, Frac(v, key), centre, sweep - Gap, thickness);
+
+    }
+
+    /// <summary>One face: a faint full-width track and, centred in it, an arc as long as the face is strong.</summary>
+    private static void Sector(Graphics g, RectangleF box, double? value, float centre, float sweep, float thickness)
+    {
+        using (var track = new Pen(Color.FromArgb(70, Line), thickness))
+            g.DrawArc(track, box, centre - sweep / 2, sweep);
+        if (value is not { } f || f <= 0.005) return;
+        float part = sweep * (float)f;
+        using var pen = new Pen(Strength(f), thickness) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+        g.DrawArc(pen, box, centre - part / 2, Math.Max(part, 1f));
+    }
+
+    private static double? Frac(IReadOnlyDictionary<string, object> v, string key)
+    {
+        if (!v.TryGetValue(key, out object? o) || o is not double d || double.IsNaN(d)) return null;
+        return Math.Clamp(d > 1.5 ? d / 100 : d, 0, 1);
     }
 }

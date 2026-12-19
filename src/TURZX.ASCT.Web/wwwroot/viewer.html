@@ -16,7 +16,11 @@
 <img id="screen" alt="Star-Citizen-Bildschirm">
 <div id="status" hidden></div>
 <nav id="bar" hidden>
-  <button type="button" id="view">Ansicht: Beides</button>
+  <label class="pick">Ansicht <select id="view">
+    <option value="both">Beides</option><option value="ship">Schiff</option><option value="player">Spieler</option>
+    <option value="nav">Navigator</option><option value="flight">Fluginstrumente</option>
+    <option value="perf">Performance</option><option value="mission">Mission</option>
+  </select></label>
   <button type="button" id="full">Vollbild</button>
   <button type="button" id="sharp">Schärfe: hoch</button>
   <form method="post" action="/logout"><button type="submit">Abmelden</button></form>

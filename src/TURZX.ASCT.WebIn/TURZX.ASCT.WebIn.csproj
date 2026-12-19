@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    ASCT Web_IN (beta): Stream-Deck-like touch buttons on a tablet or phone that trigger Star Citizen actions
+    through the game's local telemetry API (TriggerGameAction, SC 5.0 and newer). Console app.
+    dotnet publish src/TURZX.ASCT.WebIn -c Release -r win-x64
+        exe + DLLs (needs the .NET 10 Runtime)
+    dotnet publish src/TURZX.ASCT.WebIn -c Release -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true
+        one exe (runs without .NET)
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- No Windows-only parts: the same code also runs on Linux for tests. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RuntimeIdentifier Condition="'$(OS)' == 'Windows_NT'">win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile Condition="'$(PublishSingleFile)' == 'true'">true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+    <AllowedReferenceRelatedFileExtensions>.none</AllowedReferenceRelatedFileExtensions>
+    <AssemblyName>TURZX.ASCT.WebIn</AssemblyName>
+    <RootNamespace>TURZX.StarCitizen.WebIn</RootNamespace>
+    <ApplicationIcon>../TURZX.ASCT.Web/asct-web.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Telemetry from the bridge; network filter and tokens from ASCT Web (same rules, own token list). -->
+    <Compile Include="../Shared/Telemetry/LiveTelemetry.cs;../Shared/Telemetry/TelemetryValues.cs;../Shared/Telemetry/TelemetrySwitch.cs;../Shared/Telemetry/SharedPassphrase.cs" Link="Shared/%(Filename)%(Extension)" />
+    <Compile Include="../TURZX.ASCT.Web/LanFilter.cs;../TURZX.ASCT.Web/TokenStore.cs;../TURZX.ASCT.Web/ConsoleSetup.cs" Link="Shared/%(Filename)%(Extension)" />
+    <Protobuf Include="../Shared/Telemetry/Protos/sc_telemetry_v1.proto" GrpcServices="Client" Link="Protos/sc_telemetry_v1.proto" />
+    <EmbeddedResource Include="wwwroot/*" LogicalName="web/%(Filename)%(Extension)" />
+    <!-- The game's own action symbols from the official StarDeck plugin (CIG asset licence, see deck-icons/LICENSE.md). -->
+    <None Include="deck-icons/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" Version="3.36.2" />
+    <PackageReference Include="Grpc.Net.Client" Version="2.85.0" />
+    <PackageReference Include="Grpc.Tools" Version="2.86.0" PrivateAssets="All" />
+  </ItemGroup>
+</Project>

@@ -19,6 +19,9 @@ body.viewer { overflow: hidden; touch-action: manipulation; user-select: none; -
 #bar form { margin: 0; }
 #bar button, .login button { font: inherit; font-size: clamp(15px, 2.4vmin, 28px); color: #fff; background: #18263a;
   border: 1px solid #5adcff; border-radius: 0.4em; padding: 0.55em 0.9em; min-height: 44px; cursor: pointer; }
+#bar .pick { display: flex; align-items: center; gap: 0.4em; font-size: clamp(15px, 2.4vmin, 28px); color: #a0bcd0; }
+#bar select { font: inherit; color: #fff; background: #18263a; border: 1px solid #5adcff; border-radius: 0.4em;
+  padding: 0.5em 0.6em; min-height: 44px; cursor: pointer; }
 #bar button:active, .login button:active { background: #5adcff; color: #000; }
 
 /* ---- login */

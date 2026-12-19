@@ -43,6 +43,19 @@ translation.
 
 GitHub Actions draws the preview pictures with sample values on every push (branch `previews`).
 
+## New with Star Citizen 5.0
+
+- **New pages** ("Ansicht" selector or swipe left/right): **Navigator** (location, jurisdiction, armistice zone,
+  CrimeStat, quantum target, distance, time left), **Flight** (altitude, radar altitude, vertical speed, compass, G),
+  **Performance** (FPS with history, server FPS, ping, CPU/GPU time, VRAM – key T turns the debug info on),
+  **Mission** (tracked contract, objective, progress, time left). On phones (5") a short form with the key values.
+- Shield with **shield faces**, hull and master mode in the main screen.
+- **Passphrase:** read from the game profile itself; only if needed **key P** (shared by all ASCT programs).
+- **ASCT Web_IN (beta):** Stream-Deck-like touch buttons on the phone that trigger game actions (power, engines,
+  shields, doors, landing gear, NAV/SCM, modes …), with the game's own symbols. Separate program
+  `TURZX.ASCT.WebIn.exe`, see [ASCT Web_IN](#asct-web_in-beta).
+- Details (German: game options, user.cfg, warning, privacy): [docs/asct-5.0-einrichtung.md](docs/asct-5.0-einrichtung.md)
+
 ## Download
 
 Ready-made programs are under **[Releases](../../releases/latest)**:
@@ -150,6 +163,20 @@ the browser bar. Keeping the display on usually doesn't work in the browser with
 in the tablet's settings.
 
 Preview pictures in all sizes: `TURZX.ASCT.Web.exe --render-samples <folder>` draws them with sample values.
+
+## ASCT Web_IN (beta)
+
+`TURZX.ASCT.WebIn.exe` (in the same release zip) shows 1–3 rows of up to 6 buttons on a phone or tablet
+(default 2 × 6: ship power, flight ready, engines, shields, doors, landing gear / NAV, SCM, guns, mining, salvage,
+quantum). A tap triggers the action in the game (`TriggerGameAction`, SC 5.0 and later); lamps show the real
+state from the telemetry. Port 8651, own tokens (max. 2 devices), same network rules as ASCT Web.
+
+- In the game also turn on **"Game Telemetry Actions"** (or key **T** in Web_IN, writes
+  `server.game.telemetry.trigger.actions.enabled = 1`).
+- Own layout: `%APPDATA%\TURZX.SC.WebIn\buttons.json` (key **A** lists all actions the game allows).
+- Actions happen **only when you press a button** – no macros, no automation.
+- The button symbols are the game's UI icons from the official StarDeck plugin by Cloud Imperium Games
+  (folder `deck-icons`, own licence in `deck-icons/LICENSE.md`; only as part of this program, free of charge).
 
 ## Building it yourself
 

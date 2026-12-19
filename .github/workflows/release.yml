@@ -37,17 +37,27 @@ jobs:
       - name: Publish (standalone single exe)
         run: dotnet publish src/TURZX.ASCT.Web -c Release -p:Version=${{ steps.version.outputs.number }} -p:SelfContained=true -p:PublishSingleFile=true -o out/standalone
 
+      - name: Publish Web_IN (needs .NET 10 Runtime)
+        run: dotnet publish src/TURZX.ASCT.WebIn -c Release -r win-x64 -p:Version=${{ steps.version.outputs.number }} -o out/webin-framework
+
+      - name: Publish Web_IN (standalone single exe)
+        run: dotnet publish src/TURZX.ASCT.WebIn -c Release -r win-x64 -p:Version=${{ steps.version.outputs.number }} -p:SelfContained=true -p:PublishSingleFile=true -o out/webin-standalone
+
       - name: Pack
         shell: pwsh
         run: |
           $n = '${{ steps.version.outputs.name }}'
           New-Item -ItemType Directory dist | Out-Null
-          foreach ($d in 'framework', 'standalone') {
+          foreach ($d in 'framework', 'standalone', 'webin-framework', 'webin-standalone') {
             Copy-Item README.md "out/$d/README.md"
+            Copy-Item docs/asct-5.0-einrichtung.md "out/$d/ASCT-Einrichtung-und-Datenschutz.md"
+            Copy-Item THIRD-PARTY-NOTICES.md "out/$d/THIRD-PARTY-NOTICES.md"
             Get-ChildItem "out/$d" -Filter *.pdb | Remove-Item
           }
           Compress-Archive -Path out/framework/* -DestinationPath "dist/TURZX-ASCT-Web-$n-win-x64.zip"
           Compress-Archive -Path out/standalone/* -DestinationPath "dist/TURZX-ASCT-Web-$n-win-x64-standalone.zip"
+          Compress-Archive -Path out/webin-framework/* -DestinationPath "dist/TURZX-ASCT-WebIn-$n-win-x64.zip"
+          Compress-Archive -Path out/webin-standalone/* -DestinationPath "dist/TURZX-ASCT-WebIn-$n-win-x64-standalone.zip"
           Get-ChildItem dist | Format-Table Name, Length
 
       - uses: actions/upload-artifact@v4

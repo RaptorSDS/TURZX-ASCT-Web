@@ -2,6 +2,11 @@
 // Unofficial: recovered from the FileDescriptorProto blobs in Bin64/StarCitizen.exe. Field names and numbers are
 // CIG's; comments are not. Everything not marked "new in 5.0" is identical in 4.10.3 LIVE (file version 4.10.201.48085).
 // Copied from https://github.com/SpartanWolf723/sc-telemetry-api (sc_telemetry_v1.proto). Only csharp_namespace was added.
+// 5.0: checked field by field against the official types.proto/api.proto of cig-oss/sc-stardeck-plugin
+// (crates/sc-telemetry-proto, StarDeck v1.0.0, 18.12.2026): same messages, numbers and types (wire-compatible).
+// Fields marked "new in 5.0 PTU 13273298" (header, game/debug, quantum travel, location, contract, crime stat, player
+// name, operator mode) follow the later PTU build as listed by Sokren/sc-telemetry-deck (schema/sc_extrait.proto,
+// MPL-2.0); not yet seen in a running game, because those PTU builds did not open the local API.
 syntax = "proto3";
 
 package sc.game.telemetry.v1;
@@ -35,7 +40,8 @@ message TelemetryStreamResponse {
   ActorFrame actor = 6;
   ForceFeedbackFrame force_feedback = 7;
   TurretFrame turret = 8;
-  reserved 1;
+  FrameHeader header = 1;  // new in 5.0 PTU 13273298
+  GameFrame game = 9;  // new in 5.0 PTU 13273298
   reserved 2;
 }
 
@@ -90,6 +96,36 @@ enum ActorLocomotionState {
   ACTOR_LOCOMOTION_STATE_ON_FOOT = 1;
   ACTOR_LOCOMOTION_STATE_EVA = 2;
   ACTOR_LOCOMOTION_STATE_SEATED = 3;
+}
+
+enum ActorOperatorMode {  // new in 5.0 PTU 13273298
+  ACTOR_OPERATOR_MODE_UNSPECIFIED = 0;
+  ACTOR_OPERATOR_MODE_INACTIVE = 1;
+  ACTOR_OPERATOR_MODE_FLIGHT = 2;
+  ACTOR_OPERATOR_MODE_COMBAT = 3;
+  ACTOR_OPERATOR_MODE_TURRET = 4;
+  ACTOR_OPERATOR_MODE_MISSILE = 5;
+  ACTOR_OPERATOR_MODE_SCANNING = 6;
+  ACTOR_OPERATOR_MODE_MINING = 7;
+  ACTOR_OPERATOR_MODE_QUANTUM_NAVIGATION = 8;
+  ACTOR_OPERATOR_MODE_REFUEL = 9;
+  ACTOR_OPERATOR_MODE_SALVAGE = 11;
+}
+
+enum QuantumTravelState {  // new in 5.0 PTU 13273298
+  QUANTUM_TRAVEL_STATE_UNSPECIFIED = 0;
+  QUANTUM_TRAVEL_STATE_OFF = 1;
+  QUANTUM_TRAVEL_STATE_IDLE = 2;
+  QUANTUM_TRAVEL_STATE_ALIGNING = 3;
+  QUANTUM_TRAVEL_STATE_TRAVELING = 4;
+  QUANTUM_TRAVEL_STATE_COOLDOWN = 5;
+}
+
+enum GameState {  // new in 5.0 PTU 13273298
+  GAME_STATE_UNSPECIFIED = 0;
+  GAME_STATE_FRONT_END = 1;
+  GAME_STATE_LOADING = 2;
+  GAME_STATE_IN_GAME = 3;
 }
 
 enum ActorCrewRole {
@@ -164,10 +200,10 @@ message VehicleFlight {
 message VehicleFlightInstruments {
   float speed = 1;
   float hydrogen_fuel = 2;
-  float quantum_fuel = 3;
+  optional float quantum_fuel = 3;  // optional since 5.0 PTU 13273298
   optional Gauge g_meter = 4;
   VehicleThrusterBoost boost = 5;
-  float altitude = 6;
+  optional float altitude = 6;  // optional since 5.0 PTU 13273298
   float radar_altitude = 7;
   float vertical_speed_indicator = 8;
   float atmospheric_density = 9;
@@ -237,8 +273,9 @@ message VehicleState {
   optional VehicleFlight flight = 8;
   optional VehiclePowerState power = 9;
   optional VehicleShields shields = 10;  // new in 5.0
-  float health = 11;  // new in 5.0
+  optional float health = 11;  // new in 5.0 (optional since PTU 13273298)
   optional VehicleMasterModeState master_mode = 12;  // new in 5.0
+  optional VehicleQuantumTravel quantum_travel = 13;  // new in 5.0 PTU 13273298
 }
 
 message VehicleFrame {
@@ -339,11 +376,55 @@ message ActorEnvironment {
   bool breathable_atmosphere = 3;
 }
 
+message LocationName {  // new in 5.0 PTU 13273298
+  string id = 1;
+  string display_name = 2;
+}
+
+message ActorLocation {  // new in 5.0 PTU 13273298
+  repeated LocationName hierarchy = 1;
+  optional LocationName jurisdiction = 2;
+  bool armistice_zone = 3;
+}
+
+message VehicleQuantumTravel {  // new in 5.0 PTU 13273298
+  QuantumTravelState state = 1;
+  float spool_ratio = 2;
+  float calibration_ratio = 3;
+  optional LocationName destination = 4;
+  optional float eta_seconds = 5;
+  optional double remaining_distance_m = 6;
+}
+
+message ContractObjective {  // new in 5.0 PTU 13273298
+  string text = 1;
+}
+
+message ContractDetails {  // new in 5.0 PTU 13273298
+  string contract_id = 1;
+  string title = 2;
+  string giver_name = 3;
+  optional ContractObjective current_objective = 4;
+  uint32 objectives_completed = 5;
+  uint32 objectives_total = 6;
+  optional int64 ends_at_unix_ms = 7;
+}
+
+message ActorContract {  // new in 5.0 PTU 13273298
+  uint32 revision = 1;
+  optional ContractDetails details = 2;
+}
+
 message ActorState {
   ActorLocomotionState locomotion = 1;
   ActorCrewRole crew_role = 2;
   string seat_name = 3;
   int64 uec_balance = 4;
+  optional ActorOperatorMode operator_mode = 5;  // new in 5.0 PTU 13273298
+  optional ActorLocation location = 6;  // new in 5.0 PTU 13273298
+  optional ActorContract tracked_contract = 7;  // new in 5.0 PTU 13273298
+  uint32 crime_stat = 8;  // new in 5.0 PTU 13273298
+  string player_name = 9;  // new in 5.0 PTU 13273298
 }
 
 message ActorFrame {
@@ -354,4 +435,50 @@ message ActorFrame {
 
 message TurretFrame {
   bool light_amplification = 1;
+}
+
+message FrameHeader {  // new in 5.0 PTU 13273298
+  uint64 sequence = 1;
+  int64 game_time_unix_ms = 2;
+}
+
+message VideoMemory {  // new in 5.0 PTU 13273298
+  uint32 used_mb = 1;
+  uint32 budget_mb = 2;
+}
+
+message NetworkStats {  // new in 5.0 PTU 13273298
+  float ping_ms = 1;
+  float packet_loss_percent = 2;
+  uint32 bits_per_second_in = 3;
+  uint32 bits_per_second_out = 4;
+}
+
+message ServerPerformance {  // new in 5.0 PTU 13273298
+  float fps = 1;
+  float min_frame_time_ms = 2;
+  float max_frame_time_ms = 3;
+  uint32 hitch_count = 4;
+}
+
+message GameDebugInfo {  // new in 5.0 PTU 13273298
+  float fps = 1;
+  float frame_time_ms = 2;
+  float main_thread_ms = 3;
+  float render_thread_ms = 4;
+  optional float gpu_ms = 5;
+  optional VideoMemory vram = 6;
+  optional NetworkStats network = 7;
+  optional ServerPerformance server = 8;
+  int64 universe_time_unix_ms = 9;
+  optional string shard_id = 10;
+  optional string shard_name = 11;
+}
+
+message GameFrame {  // new in 5.0 PTU 13273298
+  GameState state = 1;
+  bool menu_open = 2;
+  string game_mode = 3;
+  optional GameDebugInfo debug = 5;
+  reserved 4;
 }

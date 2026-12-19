@@ -80,8 +80,9 @@ internal sealed class FrameRenderer : IFrameSource
                 foreach (var key in requested.Keys.ToArray())
                 {
                     if (!changed && frames.ContainsKey(key)) continue;
-                    FlexDashboard.Part part = key.View switch { View.Ship => FlexDashboard.Part.Ship, View.Player => FlexDashboard.Part.Player, _ => FlexDashboard.Part.Both };
-                    using Bitmap bmp = dashboard.Render(values, part, key.W, key.H, blink || !flashing);
+                    var part = (FlexDashboard.Part)(key.View & ~View.Compact);
+                    using Bitmap bmp = dashboard.Render(values, part, key.W, key.H, blink || !flashing,
+                        compact: key.View.HasFlag(View.Compact));
                     if (starsOn) starField.Draw(bmp, now, Math.Min(key.W, key.H) / 320f);
                     frames[key] = (Png(bmp), $"\"{look[..16]}-{key.View}-{key.W}x{key.H}\"");
                 }

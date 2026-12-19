@@ -5,8 +5,9 @@
   const status = document.getElementById("status");
   const bar = document.getElementById("bar");
   const sharpButton = document.getElementById("sharp");
-  const VIEW = ["both", "ship", "player"], VIEW_TEXT = { both: "Beides", ship: "Schiff", player: "Spieler" };
-  const viewButton = document.getElementById("view");
+  // Views: the ASCT Mini screen (both/ship/player) and the SC 5.0 pages. Swipe left/right to switch.
+  const VIEW = ["both", "ship", "player", "nav", "flight", "perf", "mission"];
+  const viewSelect = document.getElementById("view");
   let view = VIEW.includes(localStorage.getItem("view")) ? localStorage.getItem("view") : "both";
   const SHARP = ["high", "medium"], SHARP_TEXT = { high: "hoch", medium: "mittel" };
   let sharp = SHARP.includes(localStorage.getItem("sharp")) ? localStorage.getItem("sharp") : "high";
@@ -34,7 +35,9 @@
     let wait = 1000;
     try {
       const [w, h] = size();
-      const response = await fetch(`/frame.png?v=${view}&w=${w}&h=${h}`, { cache: "no-cache", credentials: "same-origin" });
+      // Phones (about 5", short side under 500 CSS pixels): the SC 5.0 pages in their short form.
+      const compact = Math.min(window.innerWidth, window.innerHeight) < 500 ? "&c=1" : "";
+      const response = await fetch(`/frame.png?v=${view}&w=${w}&h=${h}${compact}`, { cache: "no-cache", credentials: "same-origin" });
       if (response.status === 401) { location.reload(); return; }
       if (response.status === 503) {
         const text = await response.text();
@@ -84,13 +87,29 @@
     else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
     else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
   });
-  viewButton.textContent = "Ansicht: " + VIEW_TEXT[view];
-  viewButton.addEventListener("click", () => {
-    view = VIEW[(VIEW.indexOf(view) + 1) % VIEW.length];
+  function setView(next) {
+    view = next;
     localStorage.setItem("view", view);
-    viewButton.textContent = "Ansicht: " + VIEW_TEXT[view];
+    viewSelect.value = view;
     again();
-  });
+  }
+  viewSelect.value = view;
+  viewSelect.addEventListener("change", () => setView(VIEW.includes(viewSelect.value) ? viewSelect.value : "both"));
+
+  // Swipe across the picture: next / previous view.
+  let touchX = null, touchY = 0;
+  img.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) { touchX = null; return; }
+    touchX = e.touches[0].clientX; touchY = e.touches[0].clientY;
+  }, { passive: true });
+  img.addEventListener("touchend", (e) => {
+    if (touchX === null || e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY;
+    touchX = null;
+    if (Math.abs(dx) < Math.min(window.innerWidth, window.innerHeight) * 0.15 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const step = dx < 0 ? 1 : VIEW.length - 1;
+    setView(VIEW[(VIEW.indexOf(view) + step) % VIEW.length]);
+  }, { passive: true });
   sharpButton.textContent = "Schärfe: " + SHARP_TEXT[sharp];
   sharpButton.addEventListener("click", () => {
     sharp = SHARP[(SHARP.indexOf(sharp) + 1) % SHARP.length];

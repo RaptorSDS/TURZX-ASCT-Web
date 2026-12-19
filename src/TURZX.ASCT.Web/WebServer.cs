@@ -5,8 +5,9 @@ using System.Text;
 
 namespace TURZX.StarCitizen.Web;
 
-/// <summary>What a tablet shows: the whole ASCT Mini screen, only the ship or only the player.</summary>
-internal enum View { Both, Ship, Player }
+/// <summary>What a tablet shows: the whole ASCT Mini screen, only the ship or only the player, or one of the SC 5.0
+/// pages. Same order as FlexDashboard.Part. Compact (added to a view) = short form of the SC 5.0 pages for phones.</summary>
+internal enum View { Both, Ship, Player, Nav, Flight, Perf, Mission, Compact = 16 }
 
 /// <summary>The current screen as PNG for one view and pixel size; null while it is not drawn yet.</summary>
 internal interface IFrameSource
@@ -176,7 +177,8 @@ internal sealed class WebServer
                 if (access == TokenStore.Access.Unknown) return Text(401, "Bitte anmelden.");
                 if (access == TokenStore.Access.Full) return Text(503, "Schon genug Tablets verbunden.");
                 (int width, int height) = SnapSize(r.Query.GetValueOrDefault("w"), r.Query.GetValueOrDefault("h"));
-                View view = r.Query.GetValueOrDefault("v") switch { "ship" => View.Ship, "player" => View.Player, _ => View.Both };
+                View view = (View)TURZX.StarCitizen.Bridge.FlexDashboard.ParsePart(r.Query.GetValueOrDefault("v"));
+                if (r.Query.GetValueOrDefault("c") == "1") view |= View.Compact;
                 (byte[] Png, string ETag)? frame = WaitForFrame(view, width, height);
                 if (frame is null) return Text(503, "Bild wird gemalt.") with { Extra = new() { ["Retry-After"] = "1" } };
                 string etag = frame.Value.ETag;

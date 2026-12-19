@@ -7,10 +7,23 @@ License 1.0.0 (see `LICENSE`). The parts listed below come from other projects a
 
 File: `src/Shared/Telemetry/Protos/sc_telemetry_v1.proto`
 
-Copied from https://github.com/SpartanWolf723/sc-telemetry-api (only `csharp_namespace` was changed). The
+Originally copied from https://github.com/SpartanWolf723/sc-telemetry-api (only `csharp_namespace` was changed);
+for Star Citizen 5.0 checked field by field against the official Cloud Imperium Games sources
+(https://github.com/cig-oss/sc-stardeck-plugin and the Star Citizen SDK 5.0.4,
+https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/) and wire-identical with them. The
 service, message and field names describe the local telemetry interface of the Star Citizen client by Cloud
 Imperium Games; they are reproduced only for interoperability. The PolyForm license of this project does not
 apply to this file.
+
+## Star Citizen deck symbols (ASCT Web_IN)
+
+Files: `src/TURZX.ASCT.WebIn/deck-icons/*.svg`
+
+Symbols from the official StarDeck plugin by Cloud Imperium Games (https://github.com/cig-oss/sc-stardeck-plugin),
+used under the CIG asset license that is included as `src/TURZX.ASCT.WebIn/deck-icons/LICENSE.md`. They may only
+be used inside free Star Citizen related software, not distributed on their own; no logos are included. The
+PolyForm license of this project does not apply to these files. This project is unofficial and independent.
+It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
 
 ## Ship and vehicle list
 

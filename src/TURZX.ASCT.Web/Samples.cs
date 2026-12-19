@@ -23,7 +23,7 @@ internal static class Samples
     internal static Dictionary<string, object> Values() => new(StringComparer.OrdinalIgnoreCase)
     {
         ["state"] = "ship", ["ship"] = "AEGS_Gladius_1234567890", ["ship_class"] = "AEGS_Gladius", ["maker"] = "Aegis Dynamics",
-        ["mode"] = "SCM", ["lights"] = true, ["doors"] = "CLOSED", ["hull"] = 0.96, ["shield"] = 0.82,
+        ["mode"] = "SCM", ["lights"] = true, ["doors"] = "CLOSED", ["hull"] = 0.96, ["shield"] = 0.82, ["shield_faces"] = 4L, ["shield_front"] = 0.95, ["shield_back"] = 0.9, ["shield_left"] = 0.55, ["shield_right"] = 0.2,
         ["speed"] = 215.0, ["alt"] = 1830.0, ["heading"] = 87.0, ["g"] = 2.4, ["g_max"] = 9.5,
         ["h2"] = 0.71, ["qt"] = 0.45, ["gear"] = "UP", ["coupled"] = true, ["cruise"] = false, ["limiter"] = true,
         ["gcomp"] = true, ["nightvision"] = false, ["gimbals"] = true, ["staggered"] = false, ["decoys"] = 8L, ["noise"] = 4L,
@@ -31,6 +31,19 @@ internal static class Samples
         ["ann_RADR"] = 1L, ["ann_PROX"] = 1L, ["ann_HIT"] = 6L, ["ann_MISL"] = 1L,
         ["loco"] = "SEAT", ["role"] = "PILOT", ["uec"] = 1284500L, ["hp"] = 0.92, ["o2"] = 1.0, ["food"] = 0.64, ["water"] = 0.38,
         ["heart"] = 84.0, ["ext_temp"] = -12.0, ["air"] = false, ["event"] = "ENTER SEAT",
+        // SC 5.0 (PTU Dec 2026): navigator, flight, performance, mission.
+        ["radar_alt"] = 640.0, ["vsi"] = -18.5, ["density"] = 0.82, ["landed"] = false,
+        ["location"] = "Orison", ["location_area"] = "Crusader", ["location_path"] = "Stanton › Crusader › Orison",
+        ["jurisdiction"] = "Crusader Industries", ["armistice"] = false, ["crimestat"] = 0L, ["op_mode"] = "FLIGHT",
+        ["qt_state"] = "TRAVEL", ["qt_spool"] = 1.0, ["qt_calib"] = 1.0, ["qt_dest"] = "Port Tressler",
+        ["qt_eta"] = 134.0, ["qt_dist"] = 3.46e9, ["qt_progress"] = 0.62,
+        ["mission"] = "Bounty: Wanted Criminal (Moderate Risk)", ["mission_giver"] = "Bounty Hunters Guild",
+        ["mission_goal"] = "Eliminate the target near Daymar and collect the bounty", ["mission_done"] = 2L,
+        ["mission_total"] = 4L, ["mission_left"] = 2790.0,
+        ["game_state"] = "INGAME", ["game_mode"] = "PU", ["fps"] = 58.4, ["frame_ms"] = 17.1, ["cpu_ms"] = 15.2,
+        ["render_ms"] = 11.8, ["gpu_ms"] = 16.4, ["vram_used"] = 9420L, ["vram_budget"] = 11800L, ["vram"] = 0.8,
+        ["ping"] = 42.0, ["loss"] = 0.0, ["net_in"] = 412000L, ["net_out"] = 96000L, ["server_fps"] = 12.0,
+        ["server_hitches"] = 3L, ["shard"] = "EU-1-12",
     };
 
     internal static int Render(string folder)

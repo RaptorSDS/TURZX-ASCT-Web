@@ -41,6 +41,19 @@ siehe [Lizenz](#lizenz).
 
 Die Vorschaubilder malt GitHub Actions bei jedem Push mit Beispielwerten (Branch `previews`).
 
+## Neu mit Star Citizen 5.0
+
+- **Neue Seiten** (Auswahl „Ansicht“ oder nach links/rechts wischen): **Navigator** (Standort, Gerichtsbarkeit,
+  Schutzzone, CrimeStat, Quantum-Ziel, Distanz, Restzeit), **Flug** (Höhe, Radarhöhe, Steig-/Sinkrate, Kompass, G),
+  **Performance** (FPS mit Verlauf, Server-FPS, Ping, CPU/GPU-Zeit, VRAM – Taste T schaltet die Debug-Info ein),
+  **Mission** (verfolgter Vertrag, Ziel, Fortschritt, Restzeit). Auf Handys (5") eine Kurzform mit dem Wichtigsten.
+- Schild mit **Schildseiten**, Hülle und Master Mode im Hauptbild.
+- **Passphrase:** wird selbst aus dem Spielprofil gelesen; nur falls nötig **Taste P** (gilt für alle ASCT-Programme).
+- **ASCT Web_IN (Beta):** Stream-Deck-artige Touch-Tasten fürs Handy, die Aktionen im Spiel auslösen (Strom,
+  Triebwerke, Schilde, Türen, Fahrwerk, NAV/SCM, Modi …), mit den Symbolen des Spiels. Eigenes Programm
+  `TURZX.ASCT.WebIn.exe`, siehe [ASCT Web_IN](#asct-web_in-beta).
+- Ausführlich (Spieloptionen, user.cfg, Warnhinweis, Datenschutz): [docs/asct-5.0-einrichtung.md](docs/asct-5.0-einrichtung.md)
+
 ## Download
 
 Fertige Programme gibt es unter **[Releases](../../releases/latest)**:
@@ -147,6 +160,20 @@ ohne Browserleiste. Display-an-lassen klappt im Browser ohne HTTPS meist nicht: 
 die Bildschirm-Zeitsperre hochsetzen.
 
 Vorschaubilder in allen Größen: `TURZX.ASCT.Web.exe --render-samples <Ordner>` malt sie mit Beispielwerten.
+
+## ASCT Web_IN (Beta)
+
+`TURZX.ASCT.WebIn.exe` (im selben Release-Zip) zeigt auf Handy oder Tablet 1–3 Reihen mit bis zu 6 Tasten
+(Standard 2 × 6: Schiff Strom, Flugbereit, Triebwerke, Schilde, Türen, Fahrwerk / NAV, SCM, Waffen, Bergbau,
+Bergung, Quantum). Ein Tipp löst die Aktion im Spiel aus (`TriggerGameAction`, ab SC 5.0); Lämpchen zeigen den
+echten Zustand aus der Telemetrie. Port 8651, eigene Tokens (max. 2 Geräte), gleiche Netzregeln wie ASCT Web.
+
+- Im Spiel zusätzlich **„Game Telemetry Actions“** einschalten (oder Taste **T** in Web_IN, schreibt
+  `server.game.telemetry.trigger.actions.enabled = 1`).
+- Eigene Belegung: `%APPDATA%\TURZX.SC.WebIn\buttons.json` (Taste **A** listet alle Aktionen, die das Spiel erlaubt).
+- Aktionen gibt es **nur, wenn du eine Taste drückst** – keine Makros, keine Automatik.
+- Die Tasten-Symbole sind die UI-Icons des Spiels aus dem offiziellen StarDeck-Plugin von Cloud Imperium Games
+  (Ordner `deck-icons`, eigene Lizenz in `deck-icons/LICENSE.md`; nur als Teil dieses Programms, kostenlos).
 
 ## Selbst bauen
 
