@@ -41,6 +41,7 @@ internal static class DeckIcons
     {
         var map = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         string folder = Path.Combine(AppContext.BaseDirectory, "deck-icons");
+        var boxes = LoadBoxes(folder);
         try
         {
             if (!Directory.Exists(folder)) return map;
@@ -48,7 +49,7 @@ internal static class DeckIcons
             {
                 string action = Path.GetFileNameWithoutExtension(file);
                 if (action.Length is > 0 and <= 80 && action.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_'))
-                    map[action] = System.Text.Encoding.UTF8.GetBytes(ForDarkKeys(File.ReadAllText(file)));
+                    map[action] = System.Text.Encoding.UTF8.GetBytes(Normalize(ForDarkKeys(File.ReadAllText(file)), boxes.GetValueOrDefault(action)));
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
@@ -63,6 +64,36 @@ internal static class DeckIcons
                  .Replace("#231F20", "#A9BDCC", StringComparison.OrdinalIgnoreCase);
         int at = svg.IndexOf("<svg", StringComparison.Ordinal);
         return at < 0 ? svg : svg[..at] + "<svg fill=\"#FFFFFF\"" + svg[(at + 4)..];
+    }
+
+    /// <summary>The symbols come with very different margins (some edge to edge, some with lots of space), so
+    /// they looked very different in size; the ship power ones (shields, thrusters, weapons) about twice as big
+    /// (Tobias, Dec 19). deck-icons/boxes.json holds, per symbol, a square viewBox round its drawn shape (measured
+    /// once in a browser, 4 % margin, the solid power shapes at 90 %), so all symbols draw at the same size.</summary>
+    private static Dictionary<string, double[]> LoadBoxes(string folder)
+    {
+        try
+        {
+            string file = Path.Combine(folder, "boxes.json");
+            return File.Exists(file)
+                ? JsonSerializer.Deserialize<Dictionary<string, double[]>>(File.ReadAllText(file)) ?? []
+                : [];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return []; }
+    }
+
+    private static string Normalize(string svg, double[]? box)
+    {
+        if (box is not { Length: 4 } || box[2] <= 0 || box[3] <= 0) return svg;
+        int at = svg.IndexOf("<svg", StringComparison.Ordinal);
+        int close = at < 0 ? -1 : svg.IndexOf('>', at);
+        if (close < 0) return svg;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        string root = svg[at..close];
+        // The root's own viewBox and fixed width/height give way to the measured square.
+        root = System.Text.RegularExpressions.Regex.Replace(root, "\\s(viewBox|width|height)=\"[^\"]*\"", "");
+        root += string.Create(inv, $" viewBox=\"{box[0]:0.###} {box[1]:0.###} {box[2]:0.###} {box[3]:0.###}\"");
+        return svg[..at] + root + svg[close..];
     }
 
     public static int Count => icons.Count;

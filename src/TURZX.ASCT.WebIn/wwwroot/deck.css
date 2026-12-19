@@ -33,9 +33,9 @@ body.deck { display: flex; flex-direction: column; height: 100vh; height: 100dvh
 .key[data-group="mode"] { --c: #5adcff; }
 .key[data-group="flight"] { --c: #8cf0a8; }
 .key[data-group="misc"] { --c: #c8b4ff; }
-.key svg { width: min(62cqw, 50cqh); height: min(62cqw, 50cqh); flex: none; fill: none; stroke: currentColor; stroke-width: 1.8;
+.key svg { width: min(54cqw, 44cqh); height: min(54cqw, 44cqh); flex: none; fill: none; stroke: currentColor; stroke-width: 1.8;
   stroke-linecap: round; stroke-linejoin: round; }
-.key img.glyph { width: min(62cqw, 50cqh); height: min(62cqw, 50cqh); flex: none; object-fit: contain; opacity: .92; }
+.key img.glyph { width: min(54cqw, 44cqh); height: min(54cqw, 44cqh); flex: none; object-fit: contain; opacity: .92; }
 .key.lit img.glyph { opacity: 1; filter: drop-shadow(0 0 4px currentColor); }
 .key svg text { fill: currentColor; stroke: none; font-weight: 700; font-family: inherit; }
 .key .label { font-size: clamp(10px, min(15cqw, 13cqh), 30px); color: #dfe9f2; text-align: center; line-height: 1.1;
