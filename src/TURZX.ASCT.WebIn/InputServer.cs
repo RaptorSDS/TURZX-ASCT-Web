@@ -252,6 +252,7 @@ internal sealed class InputServer
             return new
             {
                 version = deckVersion,
+                icons = DeckIcons.Tag,
                 columns = deck.Columns,
                 rows = deck.Rows.Select((row, ri) => row.Select((b, ci) => new
                 {

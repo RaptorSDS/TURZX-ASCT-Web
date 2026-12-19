@@ -26,19 +26,19 @@ body.deck { display: flex; flex-direction: column; height: 100vh; height: 100dvh
 #grid.offline .key { opacity: 0.45; }
 
 .key { --c: #5adcff; position: relative; container-type: size; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 0; min-width: 0; min-height: 0; padding: 4px;
+  align-items: center; justify-content: center; gap: 0; min-width: 0; min-height: 0; padding: 4px; overflow: hidden;
   color: var(--c); background: linear-gradient(#141c28, #0b1018); border: 1px solid #2a3c52;
   border-radius: clamp(8px, 2.2vmin, 20px); cursor: pointer; transition: transform 80ms, background 120ms, border-color 120ms; }
 .key[data-group="power"] { --c: #ffc41e; }
 .key[data-group="mode"] { --c: #5adcff; }
 .key[data-group="flight"] { --c: #8cf0a8; }
 .key[data-group="misc"] { --c: #c8b4ff; }
-.key svg { width: min(54cqw, 44cqh); height: min(54cqw, 44cqh); flex: none; fill: none; stroke: currentColor; stroke-width: 1.8;
+.key svg { width: var(--gs, min(54cqw, 44cqh)); height: var(--gs, min(54cqw, 44cqh)); flex: none; fill: none; stroke: currentColor; stroke-width: 1.8;
   stroke-linecap: round; stroke-linejoin: round; }
-.key img.glyph { width: min(54cqw, 44cqh); height: min(54cqw, 44cqh); flex: none; object-fit: contain; opacity: .92; }
+.key img.glyph { width: var(--gs, min(54cqw, 44cqh)); height: var(--gs, min(54cqw, 44cqh)); max-width: 100%; max-height: 60%; flex: none; object-fit: contain; opacity: .92; }
 .key.lit img.glyph { opacity: 1; filter: drop-shadow(0 0 4px currentColor); }
 .key svg text { fill: currentColor; stroke: none; font-weight: 700; font-family: inherit; }
-.key .label { font-size: clamp(10px, min(15cqw, 13cqh), 30px); color: #dfe9f2; text-align: center; line-height: 1.1;
+.key .label { font-size: var(--fs, clamp(10px, min(15cqw, 13cqh), 30px)); color: #dfe9f2; text-align: center; line-height: 1.1;
   max-width: 100%; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; display: -webkit-box;
   -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-top: 4cqh; }
 /* The lamp: a bar at the top like the LED strip on a cockpit switch. */

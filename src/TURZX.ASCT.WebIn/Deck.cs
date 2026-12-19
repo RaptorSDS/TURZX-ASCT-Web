@@ -90,10 +90,26 @@ internal static class DeckIcons
         if (close < 0) return svg;
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         string root = svg[at..close];
-        // The root's own viewBox and fixed width/height give way to the measured square.
-        root = System.Text.RegularExpressions.Regex.Replace(root, "\\s(viewBox|width|height)=\"[^\"]*\"", "");
+        // The root's own viewBox, fixed width/height and overflow="visible" (some phone browsers then draw the
+        // symbol far outside its key) give way to the measured square.
+        root = System.Text.RegularExpressions.Regex.Replace(root, "\\s(viewBox|width|height|overflow)=\"[^\"]*\"", "");
         root += string.Create(inv, $" viewBox=\"{box[0]:0.###} {box[1]:0.###} {box[2]:0.###} {box[3]:0.###}\"");
         return svg[..at] + root + svg[close..];
+    }
+
+    /// <summary>Short hash of all served symbols: part of the symbol URLs, so a phone that cached the old
+    /// symbols (max-age one day) loads the new ones after an update.</summary>
+    public static string Tag { get; } = MakeTag();
+
+    private static string MakeTag()
+    {
+        using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        foreach (var pair in icons.OrderBy(p => p.Key, StringComparer.Ordinal))
+        {
+            hash.AppendData(System.Text.Encoding.UTF8.GetBytes(pair.Key));
+            hash.AppendData(pair.Value);
+        }
+        return Convert.ToHexString(hash.GetHashAndReset())[..10].ToLowerInvariant();
     }
 
     public static int Count => icons.Count;

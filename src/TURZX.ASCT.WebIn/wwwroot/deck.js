@@ -102,6 +102,18 @@
       rows += parts;
     });
     grid.style.setProperty("--rows", rows);
+    requestAnimationFrame(sizeKeys);
+  }
+
+  // Symbol size in pixels from the key size: the same on every browser, also where container units
+  // (cqw/cqh) are missing or count differently.
+  function sizeKeys() {
+    for (const id in keys) {
+      const k = keys[id], w = k.clientWidth, h = k.clientHeight;
+      if (!w || !h) continue;
+      k.style.setProperty("--gs", Math.round(Math.min(w * 0.54, h * 0.44)) + "px");
+      k.style.setProperty("--fs", Math.round(Math.max(10, Math.min(30, w * 0.15, h * 0.13))) + "px");
+    }
   }
 
   function build(d) {
@@ -123,7 +135,7 @@
           const img = document.createElement("img");
           img.className = "glyph";
           img.alt = "";
-          img.src = "icons/" + encodeURIComponent(b.glyph) + ".svg";
+          img.src = "icons/" + encodeURIComponent(b.glyph) + ".svg?v=" + encodeURIComponent(d.icons || "");
           img.addEventListener("error", () => img.replaceWith(icon(b.icon)), { once: true });
           k.appendChild(img);
         } else k.appendChild(icon(b.icon));
