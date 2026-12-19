@@ -175,6 +175,8 @@ state from the telemetry. Port 8651, own tokens (max. 2 devices), same network r
   `server.game.telemetry.trigger.actions.enabled = 1`).
 - Own layout: `%APPDATA%\TURZX.SC.WebIn\buttons.json` (key **A** lists all actions the game allows).
 - Actions happen **only when you press a button** – no macros, no automation.
+- Screen saver as in ASCT Mini: after 15 minutes without ship or on foot the page turns black with a ring and
+  drifting stars; a tap brings the buttons back without pressing one.
 - The button symbols are the game's UI icons from the official StarDeck plugin by Cloud Imperium Games
   (folder `deck-icons`, own licence in `deck-icons/LICENSE.md`; only as part of this program, free of charge).
 

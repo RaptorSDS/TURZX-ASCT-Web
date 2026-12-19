@@ -165,13 +165,15 @@ Vorschaubilder in allen Größen: `TURZX.ASCT.Web.exe --render-samples <Ordner>`
 
 `TURZX.ASCT.WebIn.exe` (im selben Release-Zip) zeigt auf Handy oder Tablet 1–3 Reihen mit bis zu 6 Tasten
 (Standard 2 × 6: Schiff Strom, Flugbereit, Triebwerke, Schilde, Türen, Fahrwerk / NAV, SCM, Waffen, Bergbau,
-Bergung, Quantum). Ein Tipp löst die Aktion im Spiel aus (`TriggerGameAction`, ab SC 5.0); Lämpchen zeigen den
+Bergung, Landung). Ein Tipp löst die Aktion im Spiel aus (`TriggerGameAction`, ab SC 5.0); Lämpchen zeigen den
 echten Zustand aus der Telemetrie. Port 8651, eigene Tokens (max. 2 Geräte), gleiche Netzregeln wie ASCT Web.
 
 - Im Spiel zusätzlich **„Game Telemetry Actions“** einschalten (oder Taste **T** in Web_IN, schreibt
   `server.game.telemetry.trigger.actions.enabled = 1`).
 - Eigene Belegung: `%APPDATA%\TURZX.SC.WebIn\buttons.json` (Taste **A** listet alle Aktionen, die das Spiel erlaubt).
 - Aktionen gibt es **nur, wenn du eine Taste drückst** – keine Makros, keine Automatik.
+- Bildschirmschoner wie bei ASCT Mini: nach 15 Minuten ohne Schiff/zu Fuß schwarz mit Ring und wandernden Sternen;
+  ein Tippen holt die Tasten zurück, ohne eine auszulösen.
 - Die Tasten-Symbole sind die UI-Icons des Spiels aus dem offiziellen StarDeck-Plugin von Cloud Imperium Games
   (Ordner `deck-icons`, eigene Lizenz in `deck-icons/LICENSE.md`; nur als Teil dieses Programms, kostenlos).
 

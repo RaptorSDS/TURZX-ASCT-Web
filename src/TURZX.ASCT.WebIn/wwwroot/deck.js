@@ -199,6 +199,92 @@
     nopass: () => "Spiel hat noch keine Passphrase",
   };
 
+
+  // Screen saver as in ASCT Mini (StarField.cs): after 15 min without ship or on foot (offline, menu, no
+  // connection) the keys give way to a black screen with a faint ring and 4-5 stars that drift slowly from the
+  // ring to the edge in 5 minutes, then the next ones come. Saves the phone screen (OLED). A tap wakes the keys
+  // for another 15 minutes and is never sent to the game. "?saver=<seconds>" sets the wait (for testing).
+  const saver = document.getElementById("saver");
+  const SAVER_AFTER = (Number(new URLSearchParams(location.search).get("saver")) || 15 * 60) * 1000;
+  const STAR_LIFE = 5 * 60 * 1000, STAR_FADE = 10 * 1000;
+  let idleSince = null, stars = [], bornAt = 0, saverFrame = 0;
+
+  function saverTick(active) {
+    const now = Date.now();
+    if (active) { idleSince = null; hideSaver(); return; }
+    if (idleSince === null) idleSince = now;
+    if (saver.hidden && now - idleSince >= SAVER_AFTER) showSaver();
+  }
+  function showSaver() {
+    saver.hidden = false;
+    bar.hidden = true;
+    stars = [];
+    if (!saverFrame) saverFrame = requestAnimationFrame(drawSaver);
+  }
+  function hideSaver() {
+    saver.hidden = true;
+    if (saverFrame) { cancelAnimationFrame(saverFrame); saverFrame = 0; }
+  }
+  function newStars(now) {
+    bornAt = now;
+    const count = 4 + Math.floor(Math.random() * 2), first = Math.random() * Math.PI * 2;
+    const colors = ["#ffffff", "#aae1ff", "#ffecaa"];
+    stars = [];
+    for (let i = 0; i < count; i++)
+      stars.push({
+        angle: first + i * Math.PI * 2 / count + (Math.random() - 0.5) * Math.PI / count,
+        size: 5 + Math.floor(Math.random() * 6),
+        start: 92 + Math.floor(Math.random() * 16),
+        color: colors[Math.floor(Math.random() * 3)],
+      });
+  }
+  let lastDraw = 0;
+  function drawSaver(time) {
+    saverFrame = requestAnimationFrame(drawSaver);
+    if (time - lastDraw < 100) return; // 10 pictures a second are plenty for this slow drift
+    lastDraw = time;
+    const now = Date.now();
+    if (!stars.length || now - bornAt >= STAR_LIFE) newStars(now);
+    const dpr = window.devicePixelRatio || 1, w = window.innerWidth, h = window.innerHeight;
+    if (saver.width !== Math.round(w * dpr) || saver.height !== Math.round(h * dpr)) {
+      saver.width = Math.round(w * dpr); saver.height = Math.round(h * dpr);
+    }
+    const g = saver.getContext("2d");
+    // Sizes as on the 320 px wide screen of ASCT Mini, scaled to the short side of the phone.
+    const scale = Math.min(w, h) / 320, cx = w / scale / 2, cy = h / scale / 2;
+    g.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, w / scale, h / scale);
+    g.strokeStyle = "#1c2836"; g.lineWidth = 3;
+    g.beginPath(); g.arc(cx, cy, 80, 0, Math.PI * 2); g.stroke();
+    const t = Math.min(1, Math.max(0, (now - bornAt) / STAR_LIFE));
+    const fade = Math.max(0, Math.min(1, (now - bornAt) / STAR_FADE, (bornAt + STAR_LIFE - now) / STAR_FADE));
+    g.globalAlpha = fade;
+    for (const star of stars) {
+      const dx = Math.cos(star.angle), dy = Math.sin(star.angle);
+      const edge = Math.min(Math.abs(dx) < 1e-6 ? Infinity : cx / Math.abs(dx),
+                            Math.abs(dy) < 1e-6 ? Infinity : cy / Math.abs(dy)) + star.size;
+      const r = star.start + (edge - star.start) * t;
+      drawStar(g, cx + dx * r, cy + dy * r, star.size, star.color);
+    }
+    g.globalAlpha = 1;
+  }
+  function drawStar(g, x, y, size, color) {
+    const r = size / 2, w = Math.max(1, size / 6);
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(x, y - r); g.lineTo(x + w, y - w); g.lineTo(x + r, y); g.lineTo(x + w, y + w);
+    g.lineTo(x, y + r); g.lineTo(x - w, y + w); g.lineTo(x - r, y); g.lineTo(x - w, y - w);
+    g.closePath(); g.fill();
+    g.beginPath(); g.arc(x, y, w * 1.2, 0, Math.PI * 2); g.fill();
+  }
+  // Wake on the end of the tap (click), so the whole tap stays on the screen saver and reaches no key.
+  saver.addEventListener("pointerdown", (e) => e.preventDefault());
+  saver.addEventListener("click", () => {
+    idleSince = Date.now(); // keys again for another 15 minutes
+    hideSaver();
+  });
+
   async function poll() {
     clearTimeout(pollTimer);
     let wait = 700;
@@ -212,11 +298,12 @@
       stateText.textContent = (STATE[s.game] || STATE.offline)(s);
       lamp.className = "lamp " + (s.game === "ship" ? "on" : s.game === "foot" || s.game === "menu" || s.game === "stale" ? "warn" : "bad");
       grid.classList.toggle("offline", s.game === "offline" || s.game === "auth" || s.game === "nopass");
+      saverTick(s.game === "ship" || s.game === "foot");
       for (const [id, on] of Object.entries(s.lit || {})) keys[id]?.classList.toggle("lit", on);
       for (const id of Object.keys(keys)) if (!(id in (s.lit || {}))) keys[id].classList.remove("lit");
     } catch {
       failures++;
-      if (failures >= 3) { stateText.textContent = "Keine Verbindung zum PC …"; lamp.className = "lamp bad"; }
+      if (failures >= 3) { stateText.textContent = "Keine Verbindung zum PC …"; lamp.className = "lamp bad"; saverTick(false); }
       wait = Math.min(5000, 700 * failures);
     } finally {
       if (!document.hidden) pollTimer = setTimeout(poll, wait);
