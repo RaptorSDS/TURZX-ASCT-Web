@@ -175,7 +175,7 @@ internal sealed partial class Deck
                 new() { Label = "Waffen", Icon = "guns", Action = "v_set_guns_mode", Lit = "mode" },
                 new() { Label = "Bergbau", Icon = "mining", Action = "v_set_mining_mode", Lit = "mode" },
                 new() { Label = "Bergung", Icon = "salvage", Action = "v_set_salvage_mode", Lit = "mode" },
-                new() { Label = "Quantum", Icon = "quantum", Action = "v_set_quantum_mode", Lit = "mode" },
+                new() { Label = "Landung", Icon = "atc", Action = "v_atc_request" },
             ],
         ]
     };
