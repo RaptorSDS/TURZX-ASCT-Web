@@ -51,9 +51,9 @@ GitHub Actions draws the preview pictures with sample values on every push (bran
   **Mission** (tracked contract, objective, progress, time left). On phones (5") a short form with the key values.
 - Shield with **shield faces**, hull and master mode in the main screen.
 - **Passphrase:** read from the game profile itself; only if needed **key P** (shared by all ASCT programs).
-- **ASCT Web_IN (beta):** Stream-Deck-like touch buttons on the phone that trigger game actions (power, engines,
+- **ASCT Web_IN (RC):** Stream-Deck-like touch buttons on the phone that trigger game actions (power, engines,
   shields, doors, landing gear, NAV/SCM, modes …), with the game's own symbols. Separate program
-  `TURZX.ASCT.WebIn.exe`, see [ASCT Web_IN](#asct-web_in-beta).
+  `TURZX.ASCT.WebIn.exe`, see [ASCT Web_IN](#asct-web_in-rc).
 - Details (German: game options, user.cfg, warning, privacy): [docs/asct-5.0-einrichtung.md](docs/asct-5.0-einrichtung.md)
 
 ## Download
@@ -164,7 +164,7 @@ in the tablet's settings.
 
 Preview pictures in all sizes: `TURZX.ASCT.Web.exe --render-samples <folder>` draws them with sample values.
 
-## ASCT Web_IN (beta)
+## ASCT Web_IN (RC)
 
 `TURZX.ASCT.WebIn.exe` (in the same release zip) shows 1–3 rows of up to 6 buttons on a phone or tablet
 (default 2 × 6: ship power, flight ready, engines, shields, doors, landing gear / NAV, SCM, guns, mining, salvage,
@@ -179,6 +179,29 @@ state from the telemetry. Port 8651, own tokens (max. 2 devices), same network r
   drifting stars; a tap brings the buttons back without pressing one.
 - The button symbols are the game's UI icons from the official StarDeck plugin by Cloud Imperium Games
   (folder `deck-icons`, own licence in `deck-icons/LICENSE.md`; only as part of this program, free of charge).
+
+| Phone landscape | Phone portrait | Sign-in | Screen saver |
+| --- | --- | --- | --- |
+| ![Web_IN on a phone, landscape](docs/webin-handy-quer.png) | ![Web_IN on a phone, portrait](docs/webin-handy-hoch.png) | ![Sign-in with token](docs/webin-login.png) | ![Screen saver](docs/webin-bildschirmschoner.png) |
+
+![Web_IN on a tablet](docs/webin-tablet.png)
+
+*Preview pictures with a sample state (in the ship, some lamps on).*
+
+### Licenses and sources (Web_IN)
+
+| Part | License | Source |
+| --- | --- | --- |
+| Program `TURZX.ASCT.WebIn` (code, page, own line symbols) | PolyForm Noncommercial 1.0.0 ([LICENSE](LICENSE)) | this repository |
+| Button symbols `deck-icons/*.svg` (game UI icons, no logos) | CIG asset license ([deck-icons/LICENSE.md](src/TURZX.ASCT.WebIn/deck-icons/LICENSE.md)): only inside free Star Citizen software, not distributed on their own | [cig-oss/sc-stardeck-plugin](https://github.com/cig-oss/sc-stardeck-plugin) |
+| Telemetry and action interface (`sc_telemetry_v1.proto`: `TelemetryStream`, `TriggerGameAction`, `ListTriggerableActions`) | Interface by Cloud Imperium Games, for interoperability only | [Star Citizen SDK 5.0 API](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/), [cig-oss/starcitizen-sdk](https://github.com/cig-oss/starcitizen-sdk) (checked against 5.0.4), originally [SpartanWolf723/sc-telemetry-api](https://github.com/SpartanWolf723/sc-telemetry-api) |
+| Action names, passphrase, `user.cfg` switches | From the official documentation | [Comm-Link "Introducing Telemetry StarDeck"](https://robertsspaceindustries.com/en/comm-link/transmission/21500-Introducing-Telemetry-StarDeck), SDK docs `docs/telemetry-service.md` |
+| Grpc.Net.Client, Grpc.Tools | Apache 2.0 | [grpc/grpc-dotnet](https://github.com/grpc/grpc-dotnet), [grpc/grpc](https://github.com/grpc/grpc) |
+| Google.Protobuf | BSD-3-Clause | [protocolbuffers/protobuf](https://github.com/protocolbuffers/protobuf) |
+| .NET runtime (standalone zip) | MIT | [dotnet/runtime](https://github.com/dotnet/runtime) |
+
+All license texts: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). This project is unofficial and independent. It is
+neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
 
 ## Building it yourself
 
@@ -205,6 +228,9 @@ The `ships` folder belongs next to the EXE. A GitHub release builds both ZIPs au
 - **sc-telemetry-api** by SpartanWolf723 ([github.com/SpartanWolf723/sc-telemetry-api](https://github.com/SpartanWolf723/sc-telemetry-api)):
   description of the Star Citizen telemetry (`sc_telemetry_v1.proto`); interface and field names come from
   Cloud Imperium Games.
+- **Official sources by Cloud Imperium Games:** [Star Citizen SDK 5.0 API](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/),
+  [cig-oss/starcitizen-sdk](https://github.com/cig-oss/starcitizen-sdk), [cig-oss/sc-stardeck-plugin](https://github.com/cig-oss/sc-stardeck-plugin)
+  (interface, passphrase, actions; button symbols of Web_IN).
 - **Star Citizen Wiki API** ([api.star-citizen.wiki](https://api.star-citizen.wiki), [StarCitizenWiki](https://github.com/StarCitizenWiki)):
   list of all ships and vehicles for `ships/ship-kinds.json`.
 - NuGet packages: Grpc.Net.Client and Grpc.Tools (Apache 2.0), Google.Protobuf (BSD-3-Clause),

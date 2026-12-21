@@ -67,7 +67,7 @@ body.deck { display: flex; flex-direction: column; height: 100vh; height: 100dvh
 body.login { display: flex; align-items: center; justify-content: center; min-height: 100%; padding: 4vmin; }
 .login main { width: min(92vw, 34em); font-size: clamp(16px, 2.6vmin, 28px); text-align: center; }
 .login h1 { color: #ffc41e; font-size: 1.5em; margin: 0 0 0.4em; letter-spacing: 0.05em; }
-.login .beta { font-size: 0.5em; vertical-align: middle; color: #000; background: #ffc41e; border-radius: 0.3em; padding: 0.1em 0.4em; }
+.login .tag { font-size: 0.5em; vertical-align: middle; color: #000; background: #ffc41e; border-radius: 0.3em; padding: 0.1em 0.4em; }
 .login p { color: #a0bcd0; margin: 0 0 1.2em; }
 .login form { display: flex; flex-direction: column; gap: 0.8em; }
 .login input { font: inherit; font-size: 2em; letter-spacing: 0.2em; text-align: center; padding: 0.3em 0.4em;

@@ -7,7 +7,7 @@ using static TURZX.StarCitizen.Web.ConsoleSetup;
 
 namespace TURZX.StarCitizen.WebIn;
 
-// ASCT Web_IN (beta): Stream-Deck-like buttons on a tablet or phone that trigger Star Citizen actions (see README.md).
+// ASCT Web_IN (RC): Stream-Deck-like buttons on a tablet or phone that trigger Star Citizen actions (see README.md).
 internal static partial class Program
 {
     private static readonly Lock ConsoleGate = new();
@@ -44,7 +44,7 @@ internal static partial class Program
                         gameLog, actions: true);
                 case "-h" or "--help" or "/?":
                     Console.WriteLine("""
-                        TURZX ASCT Web_IN (Beta): Tasten wie ein Stream Deck auf Tablet/Handy, die Aktionen in
+                        TURZX ASCT Web_IN (RC): Tasten wie ein Stream Deck auf Tablet/Handy, die Aktionen in
                         Star Citizen auslösen (Energie, NAV/SCM, Waffen/Bergbau/Bergung …). Braucht SC 5.0 oder neuer.
 
                           TURZX.ASCT.WebIn.exe [--port 8651] [--clients 2] [--tokens 4] [--target http://127.0.0.1:2942]
@@ -76,7 +76,7 @@ internal static partial class Program
         }
 
         Console.OutputEncoding = System.Text.Encoding.UTF8;
-        if (OperatingSystem.IsWindows()) Console.Title = "TURZX ASCT Web_IN (Beta)";
+        if (OperatingSystem.IsWindows()) Console.Title = "TURZX ASCT Web_IN (RC)";
         var tokens = new TokenStore(Path.Combine(Folder, "tokens.json"), slotCount, maxClients);
         var lan = new LanFilter();
         string settingsFile = Path.Combine(Folder, "settings.json");
@@ -310,7 +310,7 @@ internal static partial class Program
         lock (ConsoleGate)
         {
             Console.WriteLine();
-            Console.WriteLine("TURZX ASCT Web_IN (Beta) – Tasten fürs Handy/Tablet, die Aktionen in Star Citizen auslösen");
+            Console.WriteLine("TURZX ASCT Web_IN (RC) – Tasten fürs Handy/Tablet, die Aktionen in Star Citizen auslösen");
             Console.WriteLine("ASCT = Advanced Ship & Character Telemetry. Inoffiziell, nicht von RSI/CIG. Nur im eigenen lokalen Netz benutzen: keine Portfreigabe im Router, kein öffentliches WLAN.");
             Console.WriteLine("Auf dem Gerät (gleiches WLAN/Netz) im Browser öffnen:");
             IPAddress[] own = lan.OwnIPv4().ToArray();

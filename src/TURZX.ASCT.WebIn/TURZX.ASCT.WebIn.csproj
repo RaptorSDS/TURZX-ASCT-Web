@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    ASCT Web_IN (beta): Stream-Deck-like touch buttons on a tablet or phone that trigger Star Citizen actions
+    ASCT Web_IN (RC): Stream-Deck-like touch buttons on a tablet or phone that trigger Star Citizen actions
     through the game's local telemetry API (TriggerGameAction, SC 5.0 and newer). Console app.
     dotnet publish src/TURZX.ASCT.WebIn -c Release -r win-x64
         exe + DLLs (needs the .NET 10 Runtime)
