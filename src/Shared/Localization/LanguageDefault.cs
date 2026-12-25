@@ -7,5 +7,5 @@ namespace TURZX.StarCitizen.Localization;
 /// </summary>
 internal static class LanguageDefault
 {
-    internal const string Code = "en";
+    internal const string Code = "de";
 }
