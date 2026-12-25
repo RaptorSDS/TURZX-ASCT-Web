@@ -1,5 +1,6 @@
 using System.Text.Json;
 using TURZX.StarCitizen.Bridge;
+using TURZX.StarCitizen.Localization;
 
 namespace TURZX.StarCitizen.Web;
 
@@ -15,7 +16,53 @@ internal static class ConsoleSetup
 
     // ---------------------------------------------------------------- settings.json
 
-    /// <summary>One text value from settings.json (Network, GameFolder), or null.</summary>
+    // ---------------------------------------------------------------- language (key G, --language)
+
+    /// <summary>
+    /// Sets the language at start: --language, else "Language" in settings.json. Without one: a program that already
+    /// ran here (files in its folder, made by the German-only versions) keeps German, so an update never changes
+    /// anything; only a fresh install starts with <see cref="LanguageDefault.Code"/>. The choice is saved.
+    /// </summary>
+    public static void InitLanguage(string folder, string settingsFile, string? argument)
+    {
+        string? saved = argument ?? LoadSetting(settingsFile, "Language");
+        if (saved is null)
+        {
+            bool ranBefore = Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any();
+            saved = ranBefore ? "de" : LanguageDefault.Code;
+        }
+        Localizer.Initialize(saved);
+        SaveSetting(settingsFile, "Language", Localizer.NormalizePreference(saved));
+    }
+
+    /// <summary>Key G: pick the language of the console, the pages and the pictures (at once, no restart).</summary>
+    public static void ChooseLanguage(string settingsFile)
+    {
+        IReadOnlyList<string> codes = Localizer.AvailableLanguages;
+        int count = Math.Min(codes.Count, 9);
+        lock (Gate)
+        {
+            Console.WriteLine();
+            Console.WriteLine(Localizer.F("con.language.now", Localizer.DisplayName(Localizer.Language)));
+            for (int n = 0; n < count; n++)
+                Console.WriteLine($"  [{n + 1}] {Localizer.DisplayName(codes[n])} ({codes[n]})");
+            Console.WriteLine(Localizer.T("con.language.keys"));
+        }
+        while (true)
+        {
+            ConsoleKeyInfo key = Console.ReadKey(intercept: true);
+            char c = char.ToUpperInvariant(key.KeyChar);
+            string? pick = c == 'A' ? "auto" : c is >= '1' and <= '9' && c - '0' <= count ? codes[c - '1'] : null;
+            if (key.Key == ConsoleKey.Escape) { Log(Localizer.T("con.cancelled")); return; }
+            if (pick is null) continue;
+            Localizer.SetLanguage(pick);
+            SaveSetting(settingsFile, "Language", pick);
+            Log(Localizer.F("con.language.set", Localizer.DisplayName(Localizer.Language)));
+            return;
+        }
+    }
+
+    /// <summary>One text value from settings.json (Network, GameFolder, Language), or null.</summary>
     public static string? LoadSetting(string file, string key)
     {
         try
@@ -38,7 +85,7 @@ internal static class ConsoleSetup
         try
         {
             var values = new SortedDictionary<string, string>(StringComparer.Ordinal);
-            foreach (string k in new[] { "Network", "GameFolder" })
+            foreach (string k in new[] { "Network", "GameFolder", "Language" })
                 if (LoadSetting(file, k) is { } v) values[k] = v;
             values[key] = value;
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
@@ -55,16 +102,14 @@ internal static class ConsoleSetup
     /// </summary>
     public static bool EditPassphrase(string? gameLog = null)
     {
-        Log($"Passphrase jetzt: {SharedPassphrase.Status(gameLog)}");
-        Write("Normalerweise nicht nötig: die Passphrase wird selbst aus dem Spielprofil gelesen.\n" +
-              "Sonst im Spiel: Optionen › Comms, FOIP, VR & Head Tracking › Game Telemetry Passphrase anklicken\n" +
-              "(kopiert sie), hier einfügen und Enter. Leer + Enter = eingetragene entfernen, Esc = nichts ändern: ");
+        Log(Localizer.F("con.pass.now", SharedPassphrase.Status(gameLog)));
+        Write(Localizer.T("con.pass.prompt") + " ");
         var typed = new System.Text.StringBuilder();
         while (true)
         {
             ConsoleKeyInfo k = Console.ReadKey(intercept: true);
             if (k.Key == ConsoleKey.Enter) break;
-            if (k.Key == ConsoleKey.Escape) { Write("abgebrochen\n"); return false; }
+            if (k.Key == ConsoleKey.Escape) { Write(Localizer.T("con.pass.cancelled") + "\n"); return false; }
             if (k.Key == ConsoleKey.Backspace) { if (typed.Length > 0) { typed.Length--; Write("\b \b"); } continue; }
             // The game takes printable ASCII only (space to ~).
             if (k.KeyChar is < ' ' or > '~' || typed.Length >= SharedPassphrase.MaxLength) continue;
@@ -75,12 +120,12 @@ internal static class ConsoleSetup
         string? value = SharedPassphrase.Clean(typed.ToString());
         if (!SharedPassphrase.Save(value))
         {
-            Log($"Nicht gespeichert: {SharedPassphrase.File_} lässt sich nicht schreiben.");
+            Log(Localizer.F("con.pass.save_failed", SharedPassphrase.File_));
             return false;
         }
         Log(value is null
-            ? "Passphrase entfernt (für alle TURZX-Programme)."
-            : $"Passphrase gespeichert ({value.Length} Zeichen), gilt für alle TURZX-Programme ab der nächsten Verbindung (max. 3 s).");
+            ? Localizer.T("con.pass.removed")
+            : Localizer.F("con.pass.saved", value.Length));
         return true;
     }
 
@@ -98,21 +143,21 @@ internal static class ConsoleSetup
         lock (Gate)
         {
             Console.WriteLine();
-            Console.WriteLine(actions ? "Telemetrie und Aktionen im Spiel einschalten (SC 4.10 / 5.0)" : "Telemetrie im Spiel einschalten (SC 4.10 und 5.0)");
-            Console.WriteLine($"  Umgebungsvariable {TelemetrySwitch.Variable} (SC 4.10): " +
-                (TelemetrySwitch.VariableOn() ? "an (true)" : TelemetrySwitch.VariableValue() is { } v ? $"aus ({v})" : "nicht gesetzt"));
+            Console.WriteLine(Localizer.T(actions ? "con.tele.title_actions" : "con.tele.title"));
+            Console.WriteLine("  " + Localizer.F("con.tele.variable", TelemetrySwitch.Variable,
+                TelemetrySwitch.VariableOn() ? Localizer.T("con.tele.var_on")
+                : TelemetrySwitch.VariableValue() is { } v ? Localizer.F("con.tele.var_off", v) : Localizer.T("con.tele.var_unset")));
             if (folders.Count == 0)
-                Console.WriteLine("  Kein Spielordner gefunden – mit O den Ordner eingeben (z. B. D:\\StarCitizen\\LIVE).");
+                Console.WriteLine("  " + Localizer.T("con.tele.no_folder"));
             for (int n = 0; n < folders.Count; n++)
                 Console.WriteLine($"  [{n + 1}] {folders[n]}   {TelemetrySwitch.CfgState(folders[n])}" +
                     (actions ? $", {TelemetrySwitch.ActionsState(folders[n])}" : "") +
                     (debugInfo ? $", {TelemetrySwitch.DebugState(folders[n])}" : "") + " (SC 5.0)");
-            Console.WriteLine($"  Passphrase (SC 5.0): {SharedPassphrase.Status(gameLog)} – Taste P");
+            Console.WriteLine("  " + Localizer.F("con.tele.passphrase", SharedPassphrase.Status(gameLog)));
             if (GameProfile.External(gameLog))
-                Console.WriteLine("  ACHTUNG: user.cfg setzt grpc.client.server.external = 1 („External“): das Spiel ist unverschlüsselt im\n" +
-                                  "  ganzen Netz erreichbar. Für ASCT nicht nötig – im Spiel „Local Services Access“ auf „Local Only“ stellen.");
-            Console.WriteLine("Tasten: J = alles einschalten" + (folders.Count > 0 ? $"   1-{folders.Count} = Variable + nur dieser Ordner" : "") +
-                "   U = nur Umgebungsvariable   O = anderen Ordner eingeben   Esc = abbrechen");
+                Console.WriteLine(Localizer.T("con.tele.external"));
+            Console.WriteLine(Localizer.T("con.tele.keys_all") + (folders.Count > 0 ? "   " + Localizer.F("con.tele.keys_folder", folders.Count) : "") +
+                "   " + Localizer.T("con.tele.keys_rest"));
         }
 
         List<string>? chosen = null;
@@ -121,16 +166,16 @@ internal static class ConsoleSetup
         {
             ConsoleKeyInfo key = Console.ReadKey(intercept: true);
             char c = char.ToUpperInvariant(key.KeyChar);
-            if (key.Key == ConsoleKey.Escape || c == 'N') { Log("Abgebrochen, nichts geändert."); return; }
+            if (key.Key == ConsoleKey.Escape || c == 'N') { Log(Localizer.T("con.tele.cancelled")); return; }
             if (c is 'J' or 'Y' or 'A') chosen = folders;
             else if (c == 'U') variableOnly = true;
             else if (c is >= '1' and <= '9' && c - '0' <= folders.Count) chosen = [folders[c - '1']];
             else if (c == 'O')
             {
-                Write("Ordner (LIVE, PTU … oder der StarCitizen-Ordner darüber): ");
+                Write(Localizer.T("con.tele.folder_prompt") + " ");
                 string? text = ReadPathLine();
-                if (text is null) { Log("Abgebrochen, nichts geändert."); return; }
-                if (TelemetrySwitch.ResolveFolder(text) is not { } folder) { Log($"Ordner nicht gefunden: {text}"); return; }
+                if (text is null) { Log(Localizer.T("con.tele.cancelled")); return; }
+                if (TelemetrySwitch.ResolveFolder(text) is not { } folder) { Log(Localizer.F("con.tele.folder_not_found", text)); return; }
                 SaveSetting(settingsFile, "GameFolder", folder);
                 chosen = [folder];
             }
@@ -140,7 +185,7 @@ internal static class ConsoleSetup
         else
         {
             foreach (string line in TelemetrySwitch.EnableAll(chosen!, actions, debugInfo)) Log(line);
-            if (chosen!.Count == 0) Log("Kein Spielordner: für SC 5.0 Taste T und dann O drücken.");
+            if (chosen!.Count == 0) Log(Localizer.T("con.tele.no_folder_hint"));
         }
         Log(TelemetrySwitch.RestartHint);
         lock (Gate) Console.WriteLine(TelemetrySwitch.GameOptionsHint(actions, debugInfo));

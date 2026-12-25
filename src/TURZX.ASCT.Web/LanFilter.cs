@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using TURZX.StarCitizen.Localization;
 
 namespace TURZX.StarCitizen.Web;
 
@@ -119,18 +120,18 @@ internal sealed partial class LanFilter
         if (text.Length == 0 || text.Equals("auto", StringComparison.OrdinalIgnoreCase)) return true;
         if (text.Length > MaxInput)
         {
-            error = $"Zu lang (höchstens {MaxInput} Zeichen).";
+            error = Localizer.F("lan.too_long", MaxInput);
             return false;
         }
         if (text.Any(c => !AllowedChar(c)))
         {
-            error = "Nur Ziffern, Punkte, / und Komma erlaubt (Form xxx.xxx.xxx.xxx/nn).";
+            error = Localizer.T("lan.bad_chars");
             return false;
         }
         string[] entries = text.Split(',', StringSplitOptions.TrimEntries);
         if (entries.Length > MaxEntries)
         {
-            error = $"Höchstens {MaxEntries} Netze.";
+            error = Localizer.F("lan.too_many", MaxEntries);
             return false;
         }
         foreach (string raw in entries)
@@ -138,7 +139,7 @@ internal sealed partial class LanFilter
             System.Text.RegularExpressions.Match m = Entry().Match(raw);
             if (!m.Success)
             {
-                error = $"„{raw}“ hat nicht die Form xxx.xxx.xxx.xxx oder xxx.xxx.xxx.xxx/nn.";
+                error = Localizer.F("lan.bad_form", raw);
                 return false;
             }
             byte[] bytes = new byte[4];
@@ -147,7 +148,7 @@ internal sealed partial class LanFilter
                 int part = int.Parse(m.Groups[i + 1].Value, CultureInfo.InvariantCulture);
                 if (part > 255)
                 {
-                    error = $"„{raw}“: {part} ist größer als 255.";
+                    error = Localizer.F("lan.part_too_big", raw, part);
                     return false;
                 }
                 bytes[i] = (byte)part;
@@ -159,7 +160,7 @@ internal sealed partial class LanFilter
                 prefix = int.Parse(m.Groups[5].Value, CultureInfo.InvariantCulture);
                 if (prefix is < 8 or > 32)
                 {
-                    error = $"/{prefix} geht nicht (erlaubt /8 bis /32).";
+                    error = Localizer.F("lan.bad_prefix", prefix);
                     return false;
                 }
             }
@@ -171,26 +172,26 @@ internal sealed partial class LanFilter
                     int part = int.Parse(m.Groups[i + 6].Value, CultureInfo.InvariantCulture);
                     if (part > 255)
                     {
-                        error = $"„{raw}“: Netzmaske {part} ist größer als 255.";
+                        error = Localizer.F("lan.mask_too_big", raw, part);
                         return false;
                     }
                     mask[i] = (byte)part;
                 }
                 if (MaskToPrefix(new IPAddress(mask)) is not { } fromMask || fromMask < 8)
                 {
-                    error = $"„{raw}“: ungültige Netzmaske.";
+                    error = Localizer.F("lan.bad_mask", raw);
                     return false;
                 }
                 prefix = fromMask;
             }
             if (bytes[0] == 127)
             {
-                error = "127.x ist nicht nötig: 127.0.0.1 (dieser PC) ist immer erlaubt.";
+                error = Localizer.T("lan.loopback");
                 return false;
             }
             if (!IsPrivate(address, prefix))
             {
-                error = $"{raw} ist kein privates Heimnetz. Erlaubt sind nur 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 (und Teile davon), keine Internet-Adressen.";
+                error = Localizer.F("lan.not_private", raw);
                 return false;
             }
             networks.Add((Network(address, prefix), prefix));

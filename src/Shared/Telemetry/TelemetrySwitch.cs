@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using TURZX.StarCitizen.Localization;
 
 namespace TURZX.StarCitizen.Bridge;
 
@@ -111,9 +112,9 @@ internal static partial class TelemetrySwitch
     /// <summary>Sets the user variable (SC 4.10). Returns a line for the log.</summary>
     public static string SetVariable()
     {
-        if (VariableOn()) return $"Umgebungsvariable {Variable}=true war schon gesetzt (SC 4.10).";
+        if (VariableOn()) return Localizer.F("telemetry.log.env_already", Variable);
         Environment.SetEnvironmentVariable(Variable, "true", EnvironmentVariableTarget.User);
-        return $"Umgebungsvariable {Variable}=true gesetzt (Benutzer, SC 4.10).";
+        return Localizer.F("telemetry.log.env_set", Variable);
     }
 
     /// <summary>
@@ -129,7 +130,7 @@ internal static partial class TelemetrySwitch
             string current = File.Exists(cfg) ? File.ReadAllText(cfg) : "";
             Match m = CfgLine(key).Match(current);
             if (m.Success && m.Groups["value"].Value.Trim() == "1")
-                return $"{cfg}: {key} = 1 stand schon drin (SC 5.0).";
+                return Localizer.F("telemetry.log.cfg_already", cfg, key);
 
             string updated;
             if (m.Success)
@@ -147,42 +148,46 @@ internal static partial class TelemetrySwitch
             }
             File.WriteAllText(cfg, updated);
             return m.Success
-                ? $"{cfg}: {key} von {m.Groups["value"].Value.Trim()} auf 1 geändert (SC 5.0)."
-                : $"{cfg}: {key} = 1 eingetragen (SC 5.0).";
+                ? Localizer.F("telemetry.log.cfg_changed", cfg, key, m.Groups["value"].Value.Trim())
+                : Localizer.F("telemetry.log.cfg_added", cfg, key);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            return $"{cfg} lässt sich nicht schreiben ({e.Message}). Evtl. das Fenster als Administrator starten.";
+            return Localizer.F("telemetry.log.cfg_write_error", cfg, e.Message);
         }
     }
 
-    public const string RestartHint =
-        "RSI Launcher ganz beenden (auch das Tray-Symbol), neu starten und das Spiel starten. In SC 5.0 zusätzlich in den Spieloptionen die Telemetrie einschalten.";
+    public static string RestartHint => Localizer.T("telemetry.restart_hint");
 
     /// <summary>What to set in the game's options (SC 5.0: Options › Comms, FOIP, VR &amp; Head Tracking, at the bottom).</summary>
-    public static string GameOptionsHint(bool actions, bool debugInfo) =>
-        "Im Spiel unter Optionen › Comms, FOIP, VR & Head Tracking (ganz unten):\n" +
-        "  • Game Telemetry: an\n" +
-        (actions ? "  • Game Telemetry Actions: an (nur für die Tasten von ASCT Web_IN)\n" : "  • Game Telemetry Actions: für dieses Programm nicht nötig\n") +
-        (debugInfo ? "  • Game Telemetry Debug Info: an, wenn die Performance-Seite FPS/CPU/GPU zeigen soll\n" : "") +
-        "  • Game Telemetry Passphrase: wird automatisch aus dem Spielprofil gelesen; nur falls das nicht klappt:\n" +
-        "    anklicken = in die Zwischenablage kopiert, dann hier einfügen\n" +
-        "  • Local Services Access: „Local Only“ lassen (die TURZX-Programme laufen auf diesem PC)";
+    public static string GameOptionsHint(bool actions, bool debugInfo)
+    {
+        var lines = new List<string>
+        {
+            Localizer.T("telemetry.options.intro"),
+            "  " + Localizer.T("telemetry.options.game"),
+            "  " + Localizer.T(actions ? "telemetry.options.actions_on" : "telemetry.options.actions_off"),
+        };
+        if (debugInfo) lines.Add("  " + Localizer.T("telemetry.options.debug_on"));
+        lines.Add("  " + Localizer.T("telemetry.options.passphrase"));
+        lines.Add("  " + Localizer.T("telemetry.options.local_only"));
+        return string.Join("\n", lines);
+    }
 
     /// <summary>Short state text for the debug-info line of one game folder.</summary>
     public static string DebugState(string channelFolder) => CfgValue(channelFolder, DebugKey) switch
     {
-        "1" => "Debug-Info: an",
-        null => "Debug-Info: Zeile fehlt",
-        { } v => $"Debug-Info: aus (= {v})",
+        "1" => Localizer.T("telemetry.debug_state.on"),
+        null => Localizer.T("telemetry.debug_state.missing"),
+        { } v => Localizer.F("telemetry.debug_state.off", v),
     };
 
     /// <summary>Short state text for the actions line of one game folder.</summary>
     public static string ActionsState(string channelFolder) => CfgValue(channelFolder, ActionsKey) switch
     {
-        "1" => "Aktionen: an (= 1)",
-        null => "Aktionen: Zeile fehlt",
-        { } v => $"Aktionen: aus (= {v})",
+        "1" => Localizer.T("telemetry.actions_state.on"),
+        null => Localizer.T("telemetry.actions_state.missing"),
+        { } v => Localizer.F("telemetry.actions_state.off", v),
     };
 
     /// <summary>
@@ -204,9 +209,9 @@ internal static partial class TelemetrySwitch
     /// <summary>Short state text for one game folder.</summary>
     public static string CfgState(string channelFolder) => CfgValue(channelFolder) switch
     {
-        "1" => "user.cfg: an (= 1)",
-        null => "user.cfg: Zeile fehlt",
-        { } v => $"user.cfg: aus (= {v})",
+        "1" => Localizer.T("telemetry.cfg_state.on"),
+        null => Localizer.T("telemetry.cfg_state.missing"),
+        { } v => Localizer.F("telemetry.cfg_state.off", v),
     };
 
     /// <summary>--enable [folder]: same as key T, without questions.</summary>
@@ -219,7 +224,7 @@ internal static partial class TelemetrySwitch
         {
             if (ResolveFolder(folderArg) is not { } one)
             {
-                Console.Error.WriteLine($"Ordner nicht gefunden: {folderArg} (z. B. C:\\Program Files\\Roberts Space Industries\\StarCitizen\\LIVE)");
+                Console.Error.WriteLine(Localizer.F("telemetry.cli.folder_not_found", folderArg));
                 return 1;
             }
             folders = [one];
@@ -227,7 +232,7 @@ internal static partial class TelemetrySwitch
         else
             folders = FindChannels(remembered, gameLog);
         if (folders.Count == 0)
-            Console.WriteLine("Kein Star-Citizen-Ordner gefunden: für SC 5.0 --enable \"…\\StarCitizen\\LIVE\" angeben.");
+            Console.WriteLine(Localizer.T("telemetry.cli.none_found"));
         foreach (string f in folders)
         {
             Console.WriteLine(SetCfg(f));

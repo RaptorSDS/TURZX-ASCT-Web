@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using TURZX.StarCitizen.Bridge.Telemetry;
+using TURZX.StarCitizen.Localization;
 
 namespace TURZX.StarCitizen.WebIn;
 
@@ -156,26 +157,27 @@ internal sealed partial class Deck
         _ => null,
     };
 
-    /// <summary>Default: top row power, bottom row modes, as asked for (Energie + NAV/SCM/Waffen/Bergbau/Bergung/Quantum).</summary>
+    /// <summary>Default: top row power, bottom row modes, as asked for (Energie + NAV/SCM/Waffen/Bergbau/Bergung/Landung).
+    /// Labels in the language at the time buttons.json is first written; the file then keeps them.</summary>
     public static Deck Default() => new()
     {
         Rows =
         [
             [
-                new() { Label = "Schiff Strom", Icon = "power", Action = "v_power_toggle", Lit = "power" },
-                new() { Label = "Flugbereit", Icon = "ready", Action = "v_flightready", Lit = "engines" },
-                new() { Label = "Triebwerke", Icon = "engines", Action = "v_power_toggle_thrusters", Lit = "engines" },
-                new() { Label = "Schilde", Icon = "shields", Action = "v_power_toggle_shields", Lit = "shields" },
-                new() { Label = "Türen", Icon = "doors", Action = "v_toggle_all_doors", Lit = "doors" },
-                new() { Label = "Fahrwerk", Icon = "gear", Action = "v_toggle_landing_system", Lit = "gear" },
+                new() { Label = Localizer.T("webin.button.power"), Icon = "power", Action = "v_power_toggle", Lit = "power" },
+                new() { Label = Localizer.T("webin.button.ready"), Icon = "ready", Action = "v_flightready", Lit = "engines" },
+                new() { Label = Localizer.T("webin.button.engines"), Icon = "engines", Action = "v_power_toggle_thrusters", Lit = "engines" },
+                new() { Label = Localizer.T("webin.button.shields"), Icon = "shields", Action = "v_power_toggle_shields", Lit = "shields" },
+                new() { Label = Localizer.T("webin.button.doors"), Icon = "doors", Action = "v_toggle_all_doors", Lit = "doors" },
+                new() { Label = Localizer.T("webin.button.gear"), Icon = "gear", Action = "v_toggle_landing_system", Lit = "gear" },
             ],
             [
                 new() { Label = "NAV", Icon = "nav", Action = "v_master_mode_set_nav", Lit = "nav" },
                 new() { Label = "SCM", Icon = "scm", Action = "v_master_mode_set_scm", Lit = "scm" },
-                new() { Label = "Waffen", Icon = "guns", Action = "v_set_guns_mode", Lit = "mode" },
-                new() { Label = "Bergbau", Icon = "mining", Action = "v_set_mining_mode", Lit = "mode" },
-                new() { Label = "Bergung", Icon = "salvage", Action = "v_set_salvage_mode", Lit = "mode" },
-                new() { Label = "Landung", Icon = "atc", Action = "v_atc_request" },
+                new() { Label = Localizer.T("webin.button.guns"), Icon = "guns", Action = "v_set_guns_mode", Lit = "mode" },
+                new() { Label = Localizer.T("webin.button.mining"), Icon = "mining", Action = "v_set_mining_mode", Lit = "mode" },
+                new() { Label = Localizer.T("webin.button.salvage"), Icon = "salvage", Action = "v_set_salvage_mode", Lit = "mode" },
+                new() { Label = Localizer.T("webin.button.atc"), Icon = "atc", Action = "v_atc_request" },
             ],
         ]
     };
@@ -209,7 +211,7 @@ internal sealed partial class Deck
                 return d;
             }
             Deck? loaded = JsonSerializer.Deserialize<Deck>(File.ReadAllText(file), Json);
-            if (loaded is null) { error = "leer"; return Fallback(); }
+            if (loaded is null) { error = Localizer.T("webin.deck.empty"); return Fallback(); }
             if (!loaded.Validate(out error)) return Fallback();
             return loaded;
         }
@@ -232,12 +234,12 @@ internal sealed partial class Deck
     {
         error = null;
         Rows = Rows.Where(r => r is { Count: > 0 }).ToList();
-        if (Rows.Count is 0 or > MaxRows) { error = $"1 bis {MaxRows} Reihen erlaubt"; return false; }
-        if (Rows.Any(r => r.Count > MaxColumns)) { error = $"höchstens {MaxColumns} Tasten pro Reihe"; return false; }
+        if (Rows.Count is 0 or > MaxRows) { error = Localizer.F("webin.deck.rows", MaxRows); return false; }
+        if (Rows.Any(r => r.Count > MaxColumns)) { error = Localizer.F("webin.deck.columns", MaxColumns); return false; }
         foreach (DeckButton b in Rows.SelectMany(r => r))
         {
-            if (b is null) { error = "leere Taste"; return false; }
-            if (!ActionName().IsMatch(b.Action ?? "")) { error = $"Aktionsname ungültig: \"{b.Action}\""; return false; }
+            if (b is null) { error = Localizer.T("webin.deck.empty_button"); return false; }
+            if (!ActionName().IsMatch(b.Action ?? "")) { error = Localizer.F("webin.deck.bad_action", b.Action); return false; }
             b.Label = (b.Label ?? "").Trim();
             if (b.Label.Length > 14) b.Label = b.Label[..14];
             if (!Icons.Contains(b.Icon)) b.Icon = "dot";

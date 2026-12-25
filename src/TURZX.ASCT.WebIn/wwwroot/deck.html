@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="{{lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -16,16 +16,16 @@
 <body class="deck">
 <header id="top">
   <span id="lamp" class="lamp"></span>
-  <span id="state">Verbinde …</span>
+  <span id="state">{{t:page.js.connecting}}</span>
   <span id="toast" hidden></span>
-  <button type="button" id="menu" aria-label="Menü">⋯</button>
+  <button type="button" id="menu" aria-label="{{t:webin.page.menu}}">⋯</button>
 </header>
-<main id="grid" aria-label="Tasten"></main>
+<main id="grid" aria-label="{{t:webin.page.buttons}}"></main>
 <canvas id="saver" hidden aria-hidden="true"></canvas>
 <nav id="bar" hidden>
-  <button type="button" id="full">Vollbild</button>
-  <button type="button" id="feel">Vibration: an</button>
-  <form method="post" action="/logout"><button type="submit">Abmelden</button></form>
+  <button type="button" id="full">{{t:page.fullscreen}}</button>
+  <button type="button" id="feel">{{t:webin.page.vibration}} {{t:webin.page.on}}</button>
+  <form method="post" action="/logout"><button type="submit">{{t:page.logout}}</button></form>
 </nav>
 </body>
 </html>

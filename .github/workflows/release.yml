@@ -2,7 +2,7 @@ name: Build and release
 
 on:
   push:
-    branches: [main]
+    branches: [main, deutsch]
   pull_request:
   release:
     types: [published]
@@ -28,6 +28,8 @@ jobs:
           $tag = '${{ github.event.release.tag_name }}'
           if ($tag -match '^v?(\d+\.\d+\.\d+)') { $v = $Matches[1]; $name = $tag }
           else { $v = '0.0.0'; $name = "dev-$('${{ github.sha }}'.Substring(0,7))" }
+          # Branch deutsch = the same programs with German as the start language.
+          if ('${{ github.ref_name }}' -eq 'deutsch') { $name = "$name-de" }
           "number=$v" >> $env:GITHUB_OUTPUT
           "name=$name" >> $env:GITHUB_OUTPUT
 

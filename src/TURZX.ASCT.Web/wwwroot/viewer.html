@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="{{lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -13,17 +13,17 @@
 <script src="/app.js" defer></script>
 </head>
 <body class="viewer">
-<img id="screen" alt="Star-Citizen-Bildschirm">
+<img id="screen" alt="{{t:web.page.screen_alt}}">
 <div id="status" hidden></div>
 <nav id="bar" hidden>
-  <label class="pick">Ansicht <select id="view">
-    <option value="both">Beides</option><option value="ship">Schiff</option><option value="player">Spieler</option>
-    <option value="nav">Navigator</option><option value="flight">Fluginstrumente</option>
-    <option value="perf">Performance</option><option value="mission">Mission</option>
+  <label class="pick">{{t:web.page.view}} <select id="view">
+    <option value="both">{{t:web.page.view.both}}</option><option value="ship">{{t:part.ship}}</option><option value="player">{{t:part.player}}</option>
+    <option value="nav">{{t:web.page.view.nav}}</option><option value="flight">{{t:web.page.view.flight}}</option>
+    <option value="perf">{{t:web.page.view.perf}}</option><option value="mission">{{t:web.page.view.mission}}</option>
   </select></label>
-  <button type="button" id="full">Vollbild</button>
-  <button type="button" id="sharp">Schärfe: hoch</button>
-  <form method="post" action="/logout"><button type="submit">Abmelden</button></form>
+  <button type="button" id="full">{{t:page.fullscreen}}</button>
+  <button type="button" id="sharp">{{t:web.page.sharp}} {{t:web.page.sharp.high}}</button>
+  <form method="post" action="/logout"><button type="submit">{{t:page.logout}}</button></form>
 </nav>
 </body>
 </html>

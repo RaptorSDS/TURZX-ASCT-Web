@@ -3,6 +3,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Globalization;
+using TURZX.StarCitizen.Localization;
 
 namespace TURZX.StarCitizen.Bridge;
 
@@ -31,12 +32,13 @@ internal sealed partial class FlexDashboard : IDisposable
         _ => Part.Both,
     };
 
-    /// <summary>German menu text for each part.</summary>
-    public static readonly (Part Part, string Name, string Text)[] PartNames =
+    /// <summary>Localized menu text for each part.</summary>
+    public static (Part Part, string Name, string Text)[] PartNames =>
     [
-        (Part.Both, "both", "Beides (Schiff und Spieler)"), (Part.Ship, "ship", "Schiff"), (Part.Player, "player", "Spieler"),
-        (Part.Nav, "nav", "Navigator (Standort, Quantum)"), (Part.Flight, "flight", "Fluginstrumente (Höhe, Steigen)"),
-        (Part.Perf, "perf", "Performance (FPS, CPU, GPU)"), (Part.Mission, "mission", "Mission (Ziel, Fortschritt)"),
+        (Part.Both, "both", Localizer.T("part.both")), (Part.Ship, "ship", Localizer.T("part.ship")),
+        (Part.Player, "player", Localizer.T("part.player")), (Part.Nav, "nav", Localizer.T("part.nav")),
+        (Part.Flight, "flight", Localizer.T("part.flight")), (Part.Perf, "perf", Localizer.T("part.perf")),
+        (Part.Mission, "mission", Localizer.T("part.mission")),
     ];
 
     private const float Short = 320;      // logical length of the short side
@@ -231,13 +233,13 @@ internal sealed partial class FlexDashboard : IDisposable
         HLine(g, box.Y + HeaderH, box.X, box.Right);
         if (v is null)
         {
-            DrawText(g, "KEIN SCHIFF", title, Dim, box.X + Pad, box.Y + 5);
-            DrawCentered(g, "zu Fuß unterwegs", label, Dim, box.X + box.Width / 2, box.Y + box.Height / 2);
+            DrawText(g, Localizer.T("dash.no_ship"), title, Dim, box.X + Pad, box.Y + 5);
+            DrawCentered(g, Localizer.T("dash.on_foot"), label, Dim, box.X + box.Width / 2, box.Y + box.Height / 2);
             return;
         }
-        string mode = Str(v, "mode") ?? (Bool(v, "cruise") == true ? "CRUISE" : "");
+        string mode = Str(v, "mode") ?? (Bool(v, "cruise") == true ? Localizer.T("chip.cruise.long") : "");
         float badge = mode.Length > 0 ? g.MeasureString(mode, label).Width + 14 : 0;
-        string name = Dashboard.ShipName(Str(v, "ship") ?? Str(v, "ship_class") ?? "SHIP").ToUpperInvariant();
+        string name = Dashboard.ShipName(Str(v, "ship") ?? Str(v, "ship_class") ?? Localizer.T("dash.ship_fallback")).ToUpperInvariant();
         DrawText(g, Fit(g, name, title, box.Width - 2 * Pad - badge), title, dimmed ? Dim : Text, box.X + Pad, box.Y + 5);
         if (mode.Length > 0) Badge(g, mode, box.Right - Pad, box.Y + 7, mode == "SCM" ? Warn : Accent);
 
@@ -279,22 +281,22 @@ internal sealed partial class FlexDashboard : IDisposable
             ShieldRing.Draw(g, circle, v, dimmed);
             RectangleF inner = RectangleF.Inflate(circle, -d * 0.17f, -d * 0.17f);
             ships.Draw(g, Rectangle.Round(inner), v, dimmed ? Dim : Accent, dimmed);
-            if (dimmed) DrawCentered(g, "NICHT AN BORD", small, Dim, circle.X + d / 2, circle.Bottom - 14);
+            if (dimmed) DrawCentered(g, Localizer.T("dash.not_on_board"), small, Dim, circle.X + d / 2, circle.Bottom - 14);
         });
 
     private Block InstrumentBlock(IReadOnlyDictionary<string, object> v, bool dimmed) => new(
         (g, w) => 50 + 3 * 42,
         (g, r) =>
         {
-            Reading(g, r.X, r.Y, r.Width, "SPEED", Num(v, "speed", "0"), "m/s", dimmed, huge);
-            Reading(g, r.X, r.Y + 50, r.Width, "ALT", Distance(v, "radar_alt") ?? Distance(v, "alt") ?? "-", "", dimmed, value);
-            Reading(g, r.X, r.Y + 92, r.Width, "HDG", Num(v, "heading", "000"), "°", dimmed, value);
+            Reading(g, r.X, r.Y, r.Width, Localizer.T("dash.speed"), Num(v, "speed", "0"), "m/s", dimmed, huge);
+            Reading(g, r.X, r.Y + 50, r.Width, Localizer.T("dash.alt"), Distance(v, "radar_alt") ?? Distance(v, "alt") ?? "-", "", dimmed, value);
+            Reading(g, r.X, r.Y + 92, r.Width, Localizer.T("dash.hdg"), Num(v, "heading", "000"), "°", dimmed, value);
             Reading(g, r.X, r.Y + 134, r.Width, "G", Num(v, "g", "0.0"), "", dimmed, value);
         });
 
     private Block BarBlock(IReadOnlyDictionary<string, object> v, bool dimmed)
     {
-        (string Caption, string Key)[] list = [("H2", "h2"), ("QT", "qt"), ("SHIELD", "shield"), ("HULL", "hull")];
+        (string Caption, string Key)[] list = [("H2", "h2"), ("QT", "qt"), (Localizer.T("dash.shield"), "shield"), (Localizer.T("dash.hull"), "hull")];
         return Bars(list, v, dimmed);
     }
 
@@ -311,24 +313,25 @@ internal sealed partial class FlexDashboard : IDisposable
     /// <summary>Status chips in the order of the selection list; the counter-measures and the G limit as numbers.</summary>
     private Block ChipBlock(IReadOnlyDictionary<string, object> v, bool dimmed)
     {
+        string? gear = Str(v, "gear");
         var chips = new List<(string Text, Color Color)>
         {
-            ("GEAR " + (Str(v, "gear") ?? "-"), Str(v, "gear") == "DOWN" ? Good : Str(v, "gear") == "MOVING" ? Warn : Dim),
-            ("LIGHT", Bool(v, "lights") == true ? Accent : Dim),
+            (Localizer.F("chip.gear_status", gear is null ? "-" : Dashboard.LabelValue("state", gear)), gear == "DOWN" ? Good : gear == "MOVING" ? Warn : Dim),
+            (Localizer.T("chip.light.long"), Bool(v, "lights") == true ? Accent : Dim),
         };
         if (Str(v, "doors") is { } doors)
-            chips.Add((doors == "OPENED" ? "DOOR OPEN" : "DOOR CLOSED", doors == "OPENED" ? Warn : Dim));
-        chips.Add((Bool(v, "coupled") == false ? "DECOUPL." : "COUPLED", Bool(v, "coupled") == false ? Warn : Dim));
-        chips.Add(("CRUISE", Bool(v, "cruise") == true ? Accent : Dim));
-        chips.Add(("LIMITER", Bool(v, "limiter") == true ? Accent : Dim));
-        chips.Add(("GRAV COMP", Bool(v, "gcomp") == true ? Accent : Dim));
+            chips.Add((Localizer.T(doors == "OPENED" ? "chip.door_open" : "chip.door_closed"), doors == "OPENED" ? Warn : Dim));
+        chips.Add((Localizer.T(Bool(v, "coupled") == false ? "chip.decoupled.flex" : "chip.coupled.flex"), Bool(v, "coupled") == false ? Warn : Dim));
+        chips.Add((Localizer.T("chip.cruise.long"), Bool(v, "cruise") == true ? Accent : Dim));
+        chips.Add((Localizer.T("chip.limiter"), Bool(v, "limiter") == true ? Accent : Dim));
+        chips.Add((Localizer.T("chip.grav_comp"), Bool(v, "gcomp") == true ? Accent : Dim));
         if (Str(v, "transform") is { } t && t != "-")
-            chips.Add(("TRANSFORM " + t, t == "DOWN" ? Accent : t == "MOVING" ? Warn : Dim));
-        chips.Add(("NIGHT VIS", Bool(v, "nightvision") == true ? Accent : Dim));
-        chips.Add(("GIMBAL LOCK", Bool(v, "gimbals") == true ? Accent : Dim));
-        chips.Add(("STAGGER", Bool(v, "staggered") == true ? Accent : Dim));
-        chips.Add(($"CM {Num(v, "decoys", "0")}/{Num(v, "noise", "0")}", Dim));
-        if (v.ContainsKey("g_max")) chips.Add(($"G-LIMIT {Num(v, "g_max", "0.0")}", Dim));
+            chips.Add((Localizer.F("chip.transform", Dashboard.LabelValue("state", t)), t == "DOWN" ? Accent : t == "MOVING" ? Warn : Dim));
+        chips.Add((Localizer.T("chip.night_vis"), Bool(v, "nightvision") == true ? Accent : Dim));
+        chips.Add((Localizer.T("chip.gimbal_lock"), Bool(v, "gimbals") == true ? Accent : Dim));
+        chips.Add((Localizer.T("chip.stagger"), Bool(v, "staggered") == true ? Accent : Dim));
+        chips.Add((Localizer.F("chip.cm.long", $"{Num(v, "decoys", "0")}/{Num(v, "noise", "0")}"), Dim));
+        if (v.ContainsKey("g_max")) chips.Add((Localizer.F("chip.gl_limit", Num(v, "g_max", "0.0")), Dim));
 
         return new Block(
             (g, w) => FlowChips(g, chips, new RectangleF(0, 0, w, 1000), dimmed, draw: false),
@@ -393,8 +396,8 @@ internal sealed partial class FlexDashboard : IDisposable
     {
         Fill(g, Panel, box.X, box.Y, box.Width, HeaderH);
         HLine(g, box.Y + HeaderH, box.X, box.Right);
-        string who = string.Join("  ", new[] { Str(v, "loco"), Str(v, "role") }.Where(s => s is { Length: > 0 } && s != "-"));
-        DrawText(g, Fit(g, who.Length > 0 ? who : "PILOT", value, box.Width - 2 * Pad), value, Text, box.X + Pad, box.Y + 6);
+        string who = Dashboard.Who(v);
+        DrawText(g, Fit(g, who.Length > 0 ? who : Localizer.T("dash.pilot"), value, box.Width - 2 * Pad), value, Text, box.X + Pad, box.Y + 6);
 
         var body = RectangleF.FromLTRB(box.X + Pad, box.Y + HeaderH + Pad, box.Right - Pad, box.Bottom - Pad);
         var uec = new Block(
@@ -407,7 +410,7 @@ internal sealed partial class FlexDashboard : IDisposable
                     DrawRight(g, credits.ToString("N0", CultureInfo.CurrentCulture), value, Warn, r.Right, r.Y + 2);
                 }
             });
-        Block bars = Bars([("HEALTH", "hp"), ("O2", "o2"), ("FOOD", "food"), ("WATER", "water")], v, false);
+        Block bars = Bars([(Localizer.T("dash.health"), "hp"), ("O2", "o2"), (Localizer.T("dash.food"), "food"), (Localizer.T("dash.water"), "water")], v, false);
         var big3 = new Block(
             (g, w) => 50,
             (g, r) =>
@@ -415,9 +418,9 @@ internal sealed partial class FlexDashboard : IDisposable
                 float cw = r.Width / 3;
                 string temp = v.TryGetValue("ext_temp", out object? t) && t is double d ? d.ToString("0", CultureInfo.CurrentCulture) + "°" : "-";
                 bool? air = Bool(v, "air");
-                Big(g, r.X, r.Y, cw - 6, "TEMP", temp, Text);
-                Big(g, r.X + cw, r.Y, cw - 6, "PULS", Num(v, "heart", "0"), Text);
-                Big(g, r.X + 2 * cw, r.Y, cw, "LUFT", air is null ? "-" : air.Value ? "OK" : "KEINE", air == false ? Bad : Good);
+                Big(g, r.X, r.Y, cw - 6, Localizer.T("dash.temp"), temp, Text);
+                Big(g, r.X + cw, r.Y, cw - 6, Localizer.T("dash.pulse"), Num(v, "heart", "0"), Text);
+                Big(g, r.X + 2 * cw, r.Y, cw, Localizer.T("dash.air"), air is null ? "-" : air.Value ? Localizer.T("dash.ok") : Localizer.T("dash.none"), air == false ? Bad : Good);
             }, MinWidth: 240);
         string? ev = Str(v, "event");
         var banner = new Block(
@@ -427,7 +430,7 @@ internal sealed partial class FlexDashboard : IDisposable
                 if (ev is null) return;
                 Color c = ev is "DEAD" or "DOWNED" ? Bad : Warn;
                 using (var pen = new Pen(c, 2f)) g.DrawRectangle(pen, r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2);
-                DrawShrunk(g, ev, value, c, r.X + 4, r.Y + 6, r.Width - 8, centre: true);
+                DrawShrunk(g, Dashboard.LabelValue("event", ev), value, c, r.X + 4, r.Y + 6, r.Width - 8, centre: true);
             }, MinWidth: ev is null ? 0 : 160);
 
         if (body.Width / Math.Max(1, body.Height) >= 1.9f)
@@ -447,7 +450,7 @@ internal sealed partial class FlexDashboard : IDisposable
         float cx = width / 2, cy = height / 2;
         using (var pen = new Pen(Frame, 2f)) g.DrawEllipse(pen, cx - 80, cy - 80, 160, 160);
         DrawCentered(g, "STAR CITIZEN", title, Text, cx, cy - 16);
-        DrawCentered(g, state switch { "menu" => "warte auf Spawn", "auth" => "Passphrase falsch", "stale" => "keine neuen Daten", "nopass" => "keine Passphrase im Spiel", _ => "offline" },
+        DrawCentered(g, Localizer.T("dash.state." + (state is "menu" or "auth" or "stale" or "nopass" ? state : "offline")),
             label, state is "auth" or "stale" or "nopass" ? Warn : Accent, cx, cy + 8);
         if (hint is not null) DrawCentered(g, hint, label, Warn, cx, Math.Min(cy + 100, height - 24));
     }

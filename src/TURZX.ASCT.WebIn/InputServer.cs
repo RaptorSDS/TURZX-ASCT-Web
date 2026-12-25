@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using TURZX.StarCitizen.Bridge;
 using TURZX.StarCitizen.Web;
+using TURZX.StarCitizen.Localization;
 
 namespace TURZX.StarCitizen.WebIn;
 
@@ -97,7 +98,7 @@ internal sealed class InputServer
             IPAddress ip = remote.Address.IsIPv4MappedToIPv6 ? remote.Address.MapToIPv4() : remote.Address;
             if (!lan.Allows(ip))
             {
-                log($"abgewiesen (anderes Netz): {ip}");
+                log(Localizer.F("con.log.other_network", ip));
                 return;
             }
             if (!await connections.WaitAsync(0, ct)) return;
@@ -136,7 +137,7 @@ internal sealed class InputServer
     internal async Task<Response> HandleAsync(Request r, IPAddress ip, CancellationToken ct)
     {
         if (!HostOk(r.Header("host")))
-            return Text(421, "Falsche Adresse. Bitte die IP-Adresse des PCs benutzen.");
+            return Text(421, Localizer.T("web.http.wrong_host"));
 
         string? session = CookieValue(r.Header("cookie"));
         switch (r.Method, r.Path)
@@ -147,32 +148,32 @@ internal sealed class InputServer
                 return access switch
                 {
                     TokenStore.Access.Ok => File("deck.html"),
-                    TokenStore.Access.Full => LoginPage(503, $"Es sind schon {tokens.MaxClients} Geräte verbunden. Bitte später nochmal."),
+                    TokenStore.Access.Full => LoginPage(503, Localizer.F("webin.http.full_login", tokens.MaxClients)),
                     _ => LoginPage(200, null)
                 };
             }
             case ("POST", "/login"):
             {
-                if (!SameOrigin(r)) return Text(403, "Abgelehnt.");
+                if (!SameOrigin(r)) return Text(403, Localizer.T("web.http.forbidden"));
                 string typed = Form(r.Body).GetValueOrDefault("token", "");
                 (TokenStore.LoginResult result, string? newSession, int slot) = tokens.Login(typed, ip);
                 switch (result)
                 {
                     case TokenStore.LoginResult.Ok:
-                        log($"Token {slot}: Gerät {ip} angemeldet");
+                        log(Localizer.F("webin.log.signed_in", slot, ip));
                         return Redirect("/", $"{Cookie}={newSession}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict");
                     case TokenStore.LoginResult.Full:
-                        return LoginPage(503, $"Es sind schon {tokens.MaxClients} Geräte verbunden. Bitte später nochmal.");
+                        return LoginPage(503, Localizer.F("webin.http.full_login", tokens.MaxClients));
                     case TokenStore.LoginResult.Locked:
-                        log($"Anmeldung gesperrt (zu viele Fehlversuche): {ip}");
-                        return LoginPage(429, "Zu viele falsche Versuche. Bitte etwas warten.");
+                        log(Localizer.F("con.log.locked", ip));
+                        return LoginPage(429, Localizer.T("web.http.too_many"));
                     default:
-                        log($"falscher Token von {ip}");
-                        return LoginPage(401, "Token stimmt nicht.");
+                        log(Localizer.F("con.log.wrong_token", ip));
+                        return LoginPage(401, Localizer.T("web.http.wrong_token"));
                 }
             }
             case ("POST", "/logout"):
-                if (!SameOrigin(r)) return Text(403, "Abgelehnt.");
+                if (!SameOrigin(r)) return Text(403, Localizer.T("web.http.forbidden"));
                 tokens.Logout(session);
                 return Redirect("/", $"{Cookie}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict");
             case ("GET" or "HEAD", "/deck.json"):
@@ -188,13 +189,13 @@ internal sealed class InputServer
             case ("POST", "/press"):
             {
                 // Cross-site pages cannot set this header without a CORS preflight, which this server never allows.
-                if (!SameOrigin(r) || r.Header("x-scin") != "1") return Text(403, "Abgelehnt.");
+                if (!SameOrigin(r) || r.Header("x-scin") != "1") return Text(403, Localizer.T("web.http.forbidden"));
                 if (Denied(session, ip, out int slot) is { } no) return no;
                 string id = Form(r.Body).GetValueOrDefault("id", "");
                 DeckButton? button;
                 lock (gate) button = deck.Find(id);
-                if (button is null) return JsonResponse(new { ok = false, status = "unknown", text = "Taste unbekannt" }, 404);
-                if (!Allow(slot)) return JsonResponse(new { ok = false, status = "rate", text = "Zu schnell" }, 429);
+                if (button is null) return JsonResponse(new { ok = false, status = "unknown", text = Localizer.T("webin.http.unknown_button") }, 404);
+                if (!Allow(slot)) return JsonResponse(new { ok = false, status = "rate", text = Localizer.T("webin.http.too_fast") }, 429);
                 GameActions.Result result = await trigger(id, slot, button);
                 if (result.Ok && button.Lit == "mode")
                     lock (gate) { modeId = id; modeShip = CurrentShip(); }
@@ -208,24 +209,24 @@ internal sealed class InputServer
                 return DeckIcons.Get(action) is { } svg
                     ? new Response(200, "image/svg+xml", svg, new Dictionary<string, string>
                         { ["Cache-Control"] = "private, max-age=86400" })
-                    : Text(404, "Nicht gefunden.");
+                    : Text(404, Localizer.T("web.http.not_found"));
             }
             case ("GET" or "HEAD", _):
             {
                 string name = r.Path.TrimStart('/');
-                if (name is "deck.html" or "login.html" || !files.ContainsKey(name)) return Text(404, "Nicht gefunden.");
+                if (name is "deck.html" or "login.html" || !files.ContainsKey(name)) return Text(404, Localizer.T("web.http.not_found"));
                 return File(name);
             }
             default:
-                return Text(405, "Nicht erlaubt.");
+                return Text(405, Localizer.T("web.http.not_allowed"));
         }
     }
 
     private Response? Denied(string? session, IPAddress ip, out int slot)
     {
         (TokenStore.Access access, slot) = tokens.Check(session, ip);
-        if (access == TokenStore.Access.Unknown) return Text(401, "Bitte anmelden.");
-        if (access == TokenStore.Access.Full) return Text(503, "Schon genug Geräte verbunden.");
+        if (access == TokenStore.Access.Unknown) return Text(401, Localizer.T("web.http.sign_in"));
+        if (access == TokenStore.Access.Full) return Text(503, Localizer.T("webin.http.full"));
         return null;
     }
 
@@ -355,12 +356,12 @@ internal sealed class InputServer
     }
 
     private Response File(string name) => files.TryGetValue(name, out var f)
-        ? new Response(200, f.Type, f.Body)
-        : Text(404, "Nicht gefunden.");
+        ? new Response(200, f.Type, PageText.Translate(name, f.Body))
+        : Text(404, Localizer.T("web.http.not_found"));
 
     private Response LoginPage(int status, string? message)
     {
-        string html = Encoding.UTF8.GetString(files["login.html"].Body)
+        string html = Encoding.UTF8.GetString(PageText.Translate("login.html", files["login.html"].Body))
             .Replace("{{message}}", message is null ? "" : WebUtility.HtmlEncode(message))
             .Replace("{{hidden}}", message is null ? "hidden" : "");
         return new Response(status, "text/html; charset=utf-8", Encoding.UTF8.GetBytes(html));

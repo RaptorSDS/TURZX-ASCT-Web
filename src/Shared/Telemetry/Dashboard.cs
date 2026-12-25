@@ -3,6 +3,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Globalization;
+using TURZX.StarCitizen.Localization;
 
 namespace TURZX.StarCitizen.Bridge;
 
@@ -108,9 +109,9 @@ internal sealed class Dashboard : IDisposable
     {
         // Header: ship name and master mode.
         Fill(g, Panel, 0, 0, Width, 30);
-        string name = ShipName(Str(v, "ship") ?? Str(v, "ship_class") ?? "SHIP");
+        string name = ShipName(Str(v, "ship") ?? Str(v, "ship_class") ?? Localizer.T("dash.ship_fallback"));
         DrawText(g, Fit(g, name.ToUpperInvariant(), title, 230), title, dimmed ? Dim : Text, 8, 5);
-        string mode = Str(v, "mode") ?? (Bool(v, "cruise") == true ? "CRUISE" : "");
+        string mode = Str(v, "mode") ?? (Bool(v, "cruise") == true ? Localizer.T("chip.cruise.long") : "");
         if (mode.Length > 0) Badge(g, mode, 312, 7, mode == "SCM" ? Warn : Accent, alignRight: true);
         HLine(g, 30);
 
@@ -120,12 +121,12 @@ internal sealed class Dashboard : IDisposable
 
         Rectangle inner = Rectangle.Inflate(box, -22, -26);
         ships.Draw(g, inner, v, dimmed ? Dim : Accent, dimmed);
-        if (dimmed) DrawCentered(g, "NICHT AN BORD", small, Dim, box.X + box.Width / 2, box.Bottom + 2);
+        if (dimmed) DrawCentered(g, Localizer.T("dash.not_on_board"), small, Dim, box.X + box.Width / 2, box.Bottom + 2);
 
         // Left column: flight instruments.
-        Column(g, 6, 42, "SPEED", Num(v, "speed", "0"), "m/s", dimmed, large: true);
-        Column(g, 6, 96, "ALT", Distance(v, "radar_alt") ?? Distance(v, "alt") ?? "-", "", dimmed);
-        Column(g, 6, 140, "HDG", Num(v, "heading", "000"), "°", dimmed);
+        Column(g, 6, 42, Localizer.T("dash.speed"), Num(v, "speed", "0"), "m/s", dimmed, large: true);
+        Column(g, 6, 96, Localizer.T("dash.alt"), Distance(v, "radar_alt") ?? Distance(v, "alt") ?? "-", "", dimmed);
+        Column(g, 6, 140, Localizer.T("dash.hdg"), Num(v, "heading", "000"), "°", dimmed);
         Column(g, 6, 184, "G", Num(v, "g", "0.0"), "", dimmed);
         GMax(g, v, 6, 212, dimmed);
 
@@ -134,8 +135,8 @@ internal sealed class Dashboard : IDisposable
         VBar(g, 284, 46, "QT", Frac(v, "qt"), dimmed);
 
         // Shield and hull bars.
-        HBar(g, 8, 232, 148, "SHIELD", Frac(v, "shield"), dimmed);
-        HBar(g, 164, 232, 148, "HULL", Frac(v, "hull"), dimmed);
+        HBar(g, 8, 232, 148, Localizer.T("dash.shield"), Frac(v, "shield"), dimmed);
+        HBar(g, 164, 232, 148, Localizer.T("dash.hull"), Frac(v, "hull"), dimmed);
 
         // Status chips.
         int x = 8;
@@ -173,9 +174,9 @@ internal sealed class Dashboard : IDisposable
     private void DrawNoShip(Graphics g, int width)
     {
         Fill(g, Panel, 0, 0, width, 30);
-        DrawText(g, "KEIN SCHIFF", title, Dim, 8, 5);
+        DrawText(g, Localizer.T("dash.no_ship"), title, Dim, 8, 5);
         HLine(g, 30, 0, width);
-        DrawCentered(g, "zu Fuß unterwegs", label, Dim, width / 2, 150);
+        DrawCentered(g, Localizer.T("dash.on_foot"), label, Dim, width / 2, 150);
     }
 
     // ---------------------------------------------------------------- landscape: ship left, pilot right
@@ -184,8 +185,8 @@ internal sealed class Dashboard : IDisposable
     {
         const int w = Half;
         Fill(g, Panel, 0, 0, w, 30);
-        string name = ShipName(Str(v, "ship") ?? Str(v, "ship_class") ?? "SHIP");
-        string mode = Str(v, "mode") ?? (Bool(v, "cruise") == true ? "CRUISE" : "");
+        string name = ShipName(Str(v, "ship") ?? Str(v, "ship_class") ?? Localizer.T("dash.ship_fallback"));
+        string mode = Str(v, "mode") ?? (Bool(v, "cruise") == true ? Localizer.T("chip.cruise.long") : "");
         int badge = mode.Length > 0 ? (int)Math.Ceiling(g.MeasureString(mode, label).Width) + 14 : 0;
         DrawText(g, Fit(g, name.ToUpperInvariant(), title, w - 16 - badge), title, dimmed ? Dim : Text, 6, 5);
         if (mode.Length > 0) Badge(g, mode, w - 6, 7, mode == "SCM" ? Warn : Accent, alignRight: true);
@@ -195,18 +196,18 @@ internal sealed class Dashboard : IDisposable
         var box = new Rectangle(6, 38, 104, 128);
         ShieldRing.Draw(g, box, v, dimmed);
         ships.Draw(g, Rectangle.Inflate(box, -17, -20), v, dimmed ? Dim : Accent, dimmed);
-        if (dimmed) DrawCentered(g, "NICHT AN BORD", small, Dim, box.X + box.Width / 2, box.Bottom - 17);
+        if (dimmed) DrawCentered(g, Localizer.T("dash.not_on_board"), small, Dim, box.X + box.Width / 2, box.Bottom - 17);
 
-        Column(g, 122, 36, "SPEED", Num(v, "speed", "0"), "m/s", dimmed, large: true);
-        Column(g, 122, 84, "ALT", Distance(v, "radar_alt") ?? Distance(v, "alt") ?? "-", "", dimmed);
-        Column(g, 122, 124, "HDG", Num(v, "heading", "000"), "°", dimmed, width: 50);
+        Column(g, 122, 36, Localizer.T("dash.speed"), Num(v, "speed", "0"), "m/s", dimmed, large: true);
+        Column(g, 122, 84, Localizer.T("dash.alt"), Distance(v, "radar_alt") ?? Distance(v, "alt") ?? "-", "", dimmed);
+        Column(g, 122, 124, Localizer.T("dash.hdg"), Num(v, "heading", "000"), "°", dimmed, width: 50);
         Column(g, 182, 124, "G", Num(v, "g", "0.0"), "", dimmed, width: 52);
         GMax(g, v, 182, 153, dimmed);
 
         HBar(g, 6, 172, 110, "H2", Frac(v, "h2"), dimmed);
         HBar(g, 124, 172, 110, "QT", Frac(v, "qt"), dimmed);
-        HBar(g, 6, 204, 110, "SHIELD", Frac(v, "shield"), dimmed);
-        HBar(g, 124, 204, 110, "HULL", Frac(v, "hull"), dimmed);
+        HBar(g, 6, 204, 110, Localizer.T("dash.shield"), Frac(v, "shield"), dimmed);
+        HBar(g, 124, 204, 110, Localizer.T("dash.hull"), Frac(v, "hull"), dimmed);
 
         int x = 6;
         ChipRow(g, v, x, 244, w - 4, dimmed);
@@ -234,8 +235,8 @@ internal sealed class Dashboard : IDisposable
         const int x0 = Half + 8, right = WideWidth - 8, w = right - x0;
         Fill(g, Panel, Half + 1, 0, WideWidth - Half - 1, 30);
         HLine(g, 30, Half, WideWidth);
-        string who = string.Join("  ", new[] { Str(v, "loco"), Str(v, "role") }.Where(s => s is { Length: > 0 } && s != "-"));
-        DrawText(g, Fit(g, who.Length > 0 ? who : "PILOT", value, w), value, Text, x0, 6);
+        string who = Who(v);
+        DrawText(g, Fit(g, who.Length > 0 ? who : Localizer.T("dash.pilot"), value, w), value, Text, x0, 6);
 
         if (v.TryGetValue("uec", out object? uec) && uec is long credits)
         {
@@ -243,27 +244,27 @@ internal sealed class Dashboard : IDisposable
             DrawRight(g, credits.ToString("N0", CultureInfo.CurrentCulture), value, Warn, right, 36);
         }
 
-        HBar(g, x0, 62, w, "HEALTH", Frac(v, "hp"), false);
+        HBar(g, x0, 62, w, Localizer.T("dash.health"), Frac(v, "hp"), false);
         HBar(g, x0, 96, w, "O2", Frac(v, "o2"), false);
-        HBar(g, x0, 130, w, "FOOD", Frac(v, "food"), false);
-        HBar(g, x0, 164, w, "WATER", Frac(v, "water"), false);
+        HBar(g, x0, 130, w, Localizer.T("dash.food"), Frac(v, "food"), false);
+        HBar(g, x0, 164, w, Localizer.T("dash.water"), Frac(v, "water"), false);
 
         // Temperature, pulse and air large; the last event small below them.
         const int y = 200;
         string temp = v.TryGetValue("ext_temp", out object? t) && t is double d ? d.ToString("0", CultureInfo.CurrentCulture) + "°" : "-";
-        DrawText(g, "TEMP", small, Dim, x0, y);
+        DrawText(g, Localizer.T("dash.temp"), small, Dim, x0, y);
         DrawText(g, Fit(g, temp, big, 66), big, Text, x0, y + 12);
-        DrawText(g, "PULS", small, Dim, x0 + 72, y);
+        DrawText(g, Localizer.T("dash.pulse"), small, Dim, x0 + 72, y);
         DrawText(g, Fit(g, Num(v, "heart", "0"), big, 66), big, Text, x0 + 72, y + 12);
-        DrawText(g, "LUFT", small, Dim, x0 + 144, y);
+        DrawText(g, Localizer.T("dash.air"), small, Dim, x0 + 144, y);
         bool? air = Bool(v, "air");
-        DrawText(g, Fit(g, air is null ? "-" : air.Value ? "OK" : "KEINE", big, w - 144), big, air == false ? Bad : Good, x0 + 144, y + 12);
+        DrawText(g, Fit(g, air is null ? "-" : air.Value ? Localizer.T("dash.ok") : Localizer.T("dash.none"), big, w - 144), big, air == false ? Bad : Good, x0 + 144, y + 12);
 
         string? ev = Str(v, "event");
         if (ev is not null)
         {
             HLine(g, 262, Half, WideWidth);
-            DrawCentered(g, Fit(g, ev, value, w), value, ev is "DEAD" or "DOWNED" ? Bad : Warn, (Half + WideWidth) / 2, 276);
+            DrawCentered(g, Fit(g, LabelValue("event", ev), value, w), value, ev is "DEAD" or "DOWNED" ? Bad : Warn, (Half + WideWidth) / 2, 276);
         }
     }
 
@@ -273,27 +274,27 @@ internal sealed class Dashboard : IDisposable
     {
         Fill(g, Panel, 0, Split, Width, 26);
         HLine(g, Split);
-        string who = string.Join("  ", new[] { Str(v, "loco"), Str(v, "role") }.Where(s => s is { Length: > 0 } && s != "-"));
-        DrawText(g, who.Length > 0 ? who : "PILOT", value, Text, 8, Split + 4);
+        string who = Who(v);
+        DrawText(g, who.Length > 0 ? who : Localizer.T("dash.pilot"), value, Text, 8, Split + 4);
         if (v.TryGetValue("uec", out object? uec) && uec is long credits)
             DrawRight(g, credits.ToString("N0", CultureInfo.CurrentCulture) + " aUEC", value, Warn, 312, Split + 4);
 
-        HBar(g, 8, Split + 34, 148, "HEALTH", Frac(v, "hp"), false);
+        HBar(g, 8, Split + 34, 148, Localizer.T("dash.health"), Frac(v, "hp"), false);
         HBar(g, 164, Split + 34, 148, "O2", Frac(v, "o2"), false);
-        HBar(g, 8, Split + 70, 148, "FOOD", Frac(v, "food"), false);
-        HBar(g, 164, Split + 70, 148, "WATER", Frac(v, "water"), false);
+        HBar(g, 8, Split + 70, 148, Localizer.T("dash.food"), Frac(v, "food"), false);
+        HBar(g, 164, Split + 70, 148, Localizer.T("dash.water"), Frac(v, "water"), false);
 
         int y = Split + 108;
         string temp = v.TryGetValue("ext_temp", out object? t) && t is double d ? d.ToString("0", CultureInfo.CurrentCulture) + "°" : "-";
-        DrawText(g, "TEMP", small, Dim, 8, y);
+        DrawText(g, Localizer.T("dash.temp"), small, Dim, 8, y);
         DrawText(g, temp, value, Text, 8, y + 12);
-        DrawText(g, "PULS", small, Dim, 80, y);
+        DrawText(g, Localizer.T("dash.pulse"), small, Dim, 80, y);
         DrawText(g, Num(v, "heart", "0"), value, Text, 80, y + 12);
-        DrawText(g, "LUFT", small, Dim, 152, y);
+        DrawText(g, Localizer.T("dash.air"), small, Dim, 152, y);
         bool? air = Bool(v, "air");
-        DrawText(g, air is null ? "-" : air.Value ? "OK" : "KEINE", value, air == false ? Bad : Good, 152, y + 12);
+        DrawText(g, air is null ? "-" : air.Value ? Localizer.T("dash.ok") : Localizer.T("dash.none"), value, air == false ? Bad : Good, 152, y + 12);
         string? ev = Str(v, "event");
-        DrawRight(g, Fit(g, ev ?? "", value, 100), value, ev is "DEAD" or "DOWNED" ? Bad : Warn, 312, y + 12);
+        DrawRight(g, Fit(g, ev is null ? "" : LabelValue("event", ev), value, 100), value, ev is "DEAD" or "DOWNED" ? Bad : Warn, 312, y + 12);
     }
 
     private void DrawOffline(Graphics g, string state, string? hint, int width, int height)
@@ -301,7 +302,7 @@ internal sealed class Dashboard : IDisposable
         int cx = width / 2, cy = height / 2;
         using (var pen = new Pen(Frame, 2f)) g.DrawEllipse(pen, cx - 80, cy - 80, 160, 160);
         DrawCentered(g, "STAR CITIZEN", title, Text, cx, cy - 16);
-        DrawCentered(g, state switch { "menu" => "warte auf Spawn", "auth" => "Passphrase falsch", "stale" => "keine neuen Daten", "nopass" => "keine Passphrase im Spiel", _ => "offline" },
+        DrawCentered(g, Localizer.T("dash.state." + (state is "menu" or "auth" or "stale" or "nopass" ? state : "offline")),
             label, state is "auth" or "stale" or "nopass" ? Warn : Accent, cx, cy + 8);
         // SC API idle timer: changes only at 15/10/5/3 min, so the display gets a new tile only then.
         if (hint is not null) DrawCentered(g, hint, label, Warn, cx, Math.Min(cy + 100, height - 24));
@@ -378,15 +379,19 @@ internal sealed class Dashboard : IDisposable
         string? doors = Str(v, "doors");
         var chips = new List<(string Long, string Short, Color Color)>
         {
-            ("GEAR", "GEAR", gear == "DOWN" ? Good : gear == "MOVING" ? Warn : Dim),
-            ("LIGHT", "LGT", Bool(v, "lights") == true ? Accent : Dim),
-            (decoupled ? "DECPL" : "CPL", decoupled ? "DCPL" : "CPL", decoupled ? Warn : Dim),
-            ("CM " + cm, cm, Dim),
-            ("CRUISE", "CRZ", Bool(v, "cruise") == true ? Accent : Dim),
+            (Localizer.T("chip.gear"), Localizer.T("chip.gear"), gear == "DOWN" ? Good : gear == "MOVING" ? Warn : Dim),
+            (Localizer.T("chip.light.long"), Localizer.T("chip.light.short"), Bool(v, "lights") == true ? Accent : Dim),
+            (Localizer.T(decoupled ? "chip.decoupled.long" : "chip.coupled"), Localizer.T(decoupled ? "chip.decoupled.short" : "chip.coupled"), decoupled ? Warn : Dim),
+            (Localizer.F("chip.cm.long", cm), cm, Dim),
+            (Localizer.T("chip.cruise.long"), Localizer.T("chip.cruise.short"), Bool(v, "cruise") == true ? Accent : Dim),
         };
         if (doors is "OPENED" or "CLOSED")
-            chips.Add(doors == "OPENED" ? ("DOOR", "DOOR", Warn) : Bool(v, "locked") == true ? ("LOCK", "LOCK", Dim) : ("DOOR", "DOOR", Dim));
-        chips.Add(("NV", "NV", Bool(v, "nightvision") == true ? Good : Dim));
+            chips.Add(doors == "OPENED"
+                ? (Localizer.T("chip.door"), Localizer.T("chip.door"), Warn)
+                : Bool(v, "locked") == true
+                    ? (Localizer.T("chip.lock"), Localizer.T("chip.lock"), Dim)
+                    : (Localizer.T("chip.door"), Localizer.T("chip.door"), Dim));
+        chips.Add((Localizer.T("chip.nv"), Localizer.T("chip.nv"), Bool(v, "nightvision") == true ? Good : Dim));
 
         float RowWidth(bool longLabels, Font font) =>
             chips.Sum(c => (float)Math.Ceiling(g.MeasureString(longLabels ? c.Long : c.Short, font).Width) + 5 + 3) - 3;
@@ -401,8 +406,9 @@ internal sealed class Dashboard : IDisposable
     private void GMax(Graphics g, IReadOnlyDictionary<string, object> v, int x, int y, bool dimmed)
     {
         if (!v.ContainsKey("g_max")) return;
-        DrawText(g, "MAX", small, Dim, x, y + 2);
-        DrawText(g, Num(v, "g_max", "0.0"), label, dimmed ? Dim : Text, x + g.MeasureString("MAX", small).Width + 2, y);
+        string max = Localizer.T("dash.max");
+        DrawText(g, max, small, Dim, x, y + 2);
+        DrawText(g, Num(v, "g_max", "0.0"), label, dimmed ? Dim : Text, x + g.MeasureString(max, small).Width + 2, y);
     }
 
     private void Badge(Graphics g, string text, int x, int y, Color color, bool alignRight)
@@ -479,6 +485,18 @@ internal sealed class Dashboard : IDisposable
         if (!v.TryGetValue(key, out object? o) || o is not double m) return null;
         return Math.Abs(m) >= 10000 ? (m / 1000).ToString("0", CultureInfo.CurrentCulture) + " km"
              : m.ToString("0", CultureInfo.CurrentCulture) + " m";
+    }
+
+    /// <summary>Localizes a telemetry value shown on the dashboard; unknown values stay as the game sent them.</summary>
+    internal static string LabelValue(string kind, string raw) =>
+        Localizer.T($"value.{kind}.{raw.Trim().ToLowerInvariant().Replace(' ', '_')}", raw);
+
+    /// <summary>Player line: locomotion and crew role, each localized when a key exists.</summary>
+    internal static string Who(IReadOnlyDictionary<string, object> v)
+    {
+        string loco = Str(v, "loco") is { } l && l != "-" ? LabelValue("loco", l) : "";
+        string role = Str(v, "role") is { } r && r != "-" ? LabelValue("role", r) : "";
+        return string.Join("  ", new[] { loco, role }.Where(s => s.Length > 0));
     }
 
     public void Dispose()

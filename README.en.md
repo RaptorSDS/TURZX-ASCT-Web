@@ -102,9 +102,11 @@ The window shows the address(es) for the tablet, e.g. `http://192.168.1.20:8650/
 | Key | Effect |
 | --- | --- |
 | **N** | create a new 8-digit token in the next free slot |
-| **1 – 4** | delete the token in this slot (confirm with J); the tablet is logged out immediately |
+| **1 – 4** | delete the token in this slot (confirm with Y); the tablet is logged out immediately |
 | **S** | enter allowed networks (see below); empty = automatic |
 | **T** | check and turn on telemetry (environment variable for SC 4.10, `user.cfg` for SC 5.0) |
+| **P** | enter the passphrase (SC 5.0) if it is not read from the game profile |
+| **G** | choose the language (console, web pages and picture; at once, reload the pages in the browser) |
 | **L** | show address, allowed subnet and token list again |
 | **Q** / Esc / Ctrl+C | quit |
 
@@ -214,6 +216,19 @@ dotnet publish src\TURZX.ASCT.Web -c Release -p:SelfContained=true -p:PublishSin
 
 The `ships` folder belongs next to the EXE. A GitHub release builds both ZIPs automatically
 (`.github/workflows/release.yml`).
+
+## Languages
+
+ASCT Web and Web_IN are available in **English** and **German** (console, web pages, the drawn picture, the
+default buttons of Web_IN). The texts are in `locales\en.ini`, `de.ini` and `other.ini` next to the EXE.
+
+- Branch **`main`** (the releases) starts in **English**, branch **`deutsch`** starts in **German**. This is for
+  fresh installs: **if you have used the program before, it stays German after the update** and everything looks as
+  before; another language only with key **G** or `--language en|de|other|auto` (saved).
+- **Other languages** you add yourself: translate `locales\other.ini`, set `locale.name`, restart, choose it with
+  **G**. Only English and German are maintained; other languages cannot be checked by the author, so pull requests
+  with more languages are not merged. Details: [docs/LOCALIZATION.md](docs/LOCALIZATION.md).
+- The idea of language files comes from the pull request by **@sKeepers** for ASCT Mini – thank you!
 
 ## Project layout
 

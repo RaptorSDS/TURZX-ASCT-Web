@@ -2,6 +2,7 @@ using Grpc.Core;
 using Grpc.Net.Client;
 using TURZX.StarCitizen.Bridge;
 using TURZX.StarCitizen.Bridge.Telemetry;
+using TURZX.StarCitizen.Localization;
 
 namespace TURZX.StarCitizen.WebIn;
 
@@ -59,19 +60,19 @@ internal sealed class GameActions(string target, string? gameLog, Func<string?> 
             return r.Status switch
             {
                 TriggerGameActionStatus.Ok => new(true, "ok", "OK"),
-                TriggerGameActionStatus.UnknownAction => new(false, "unknown", "Aktion nicht freigegeben"),
-                TriggerGameActionStatus.MapInactive => new(false, "inactive", "Geht hier gerade nicht"),
-                TriggerGameActionStatus.RateLimited => new(false, "rate", "Zu schnell, kurz warten"),
-                TriggerGameActionStatus.HoldNotAllowed => new(false, "hold", "Halten nicht erlaubt"),
-                TriggerGameActionStatus.Filtered => new(false, "filtered", "Aktionen im Spiel aus (user.cfg)"),
-                TriggerGameActionStatus.Failed => new(false, "failed", Short(r.Message) ?? "Spiel meldet Fehler"),
-                _ => new(false, "failed", Short(r.Message) ?? "Unbekannte Antwort"),
+                TriggerGameActionStatus.UnknownAction => new(false, "unknown", Localizer.T("webin.act.unknown")),
+                TriggerGameActionStatus.MapInactive => new(false, "inactive", Localizer.T("webin.act.inactive")),
+                TriggerGameActionStatus.RateLimited => new(false, "rate", Localizer.T("webin.act.rate")),
+                TriggerGameActionStatus.HoldNotAllowed => new(false, "hold", Localizer.T("webin.act.hold")),
+                TriggerGameActionStatus.Filtered => new(false, "filtered", Localizer.T("webin.act.filtered")),
+                TriggerGameActionStatus.Failed => new(false, "failed", Short(r.Message) ?? Localizer.T("webin.act.failed")),
+                _ => new(false, "failed", Short(r.Message) ?? Localizer.T("webin.act.unknown_answer")),
             };
         }
         catch (RpcException e) { return FromRpc(e); }
         catch (Exception e) when (e is HttpRequestException or IOException or InvalidOperationException)
         {
-            return new(false, "offline", "Spiel nicht erreichbar");
+            return new(false, "offline", Localizer.T("webin.act.offline"));
         }
     }
 
@@ -86,18 +87,18 @@ internal sealed class GameActions(string target, string? gameLog, Func<string?> 
         catch (RpcException e) { return (null, FromRpc(e)); }
         catch (Exception e) when (e is HttpRequestException or IOException or InvalidOperationException)
         {
-            return (null, new(false, "offline", "Spiel nicht erreichbar"));
+            return (null, new(false, "offline", Localizer.T("webin.act.offline")));
         }
     }
 
     private static Result FromRpc(RpcException e) => e.StatusCode switch
     {
-        StatusCode.Unauthenticated or StatusCode.PermissionDenied => new(false, "auth", "Passphrase falsch"),
-        StatusCode.Unimplemented => new(false, "old", "Spiel kann keine Aktionen (erst ab SC 5.0)"),
-        StatusCode.DeadlineExceeded => new(false, "timeout", "Spiel antwortet nicht"),
-        StatusCode.ResourceExhausted => new(false, "rate", "Zu schnell, kurz warten"),
-        StatusCode.FailedPrecondition => new(false, "filtered", "Aktionen im Spiel aus (user.cfg)"),
-        _ => new(false, "offline", "Spiel nicht erreichbar"),
+        StatusCode.Unauthenticated or StatusCode.PermissionDenied => new(false, "auth", Localizer.T("webin.act.auth")),
+        StatusCode.Unimplemented => new(false, "old", Localizer.T("webin.act.old")),
+        StatusCode.DeadlineExceeded => new(false, "timeout", Localizer.T("webin.act.timeout")),
+        StatusCode.ResourceExhausted => new(false, "rate", Localizer.T("webin.act.rate")),
+        StatusCode.FailedPrecondition => new(false, "filtered", Localizer.T("webin.act.filtered")),
+        _ => new(false, "offline", Localizer.T("webin.act.offline")),
     };
 
     private static string? Short(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Length > 60 ? s[..60] : s;

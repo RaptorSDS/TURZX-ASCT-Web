@@ -26,6 +26,10 @@
     <!-- Star Citizen telemetry, values, the dashboard and the stars: the same screen as TURZX ASCT Mini. -->
     <Compile Include="../Shared/Telemetry/*.cs" Link="Shared/Telemetry/%(Filename)%(Extension)" />
     <Protobuf Include="../Shared/Telemetry/Protos/sc_telemetry_v1.proto" GrpcServices="Client" Link="Protos/sc_telemetry_v1.proto" />
+    <!-- Languages: locales\*.ini inside the exe and as files next to it (own languages: other.ini, see docs/LOCALIZATION.md). -->
+    <Compile Include="../Shared/Localization/*.cs" Link="Shared/Localization/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../locales/*.ini" LogicalName="locales/%(Filename)%(Extension)" />
+    <None Include="../../locales/*.ini" Link="locales/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <!-- Ship pictures as a folder next to the exe (own pictures can be added there). -->
     <None Include="../../ships/*.png;../../ships/ship-kinds.json;../../ships/README.txt" Link="ships/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="../../LICENSE;../../THIRD-PARTY-NOTICES.md" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />

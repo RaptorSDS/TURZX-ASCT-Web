@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using TURZX.StarCitizen.Bridge;
+using TURZX.StarCitizen.Localization;
 using static TURZX.StarCitizen.Web.ConsoleSetup;
 
 namespace TURZX.StarCitizen.Web;
@@ -23,6 +24,9 @@ internal static class Program
         string? networkArg = null;
         (string target, string? gameLog, string? miniPassphrase) = MiniTarget();
         ConsoleSetup.Gate = ConsoleGate;
+        string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TURZX.SC.Web");
+        string settingsFile = Path.Combine(folder, "settings.json");
+        InitLanguage(folder, settingsFile, LanguageArgument(args));
         SharedPassphrase.Migrate(ReadOld(OldPassphraseFile), miniPassphrase);
         for (int i = 0; i < args.Length; i++)
         {
@@ -38,32 +42,16 @@ internal static class Program
                 case "--passphrase": passphrase = Next(); break;
                 case "--network": networkArg = Next() ?? ""; break;
                 case "--no-stars": stars = false; break;
+                case "--language": Next(); break; // read before the loop (LanguageArgument)
                 case "--enable":
                     string? folderArg = i + 1 < args.Length && !args[i + 1].StartsWith("--") ? args[++i] : null;
-                    string appFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TURZX.SC.Web");
-                    return TelemetrySwitch.EnableFromCommandLine(folderArg, LoadSetting(Path.Combine(appFolder, "settings.json"), "GameFolder"), gameLog);
+                    return TelemetrySwitch.EnableFromCommandLine(folderArg, LoadSetting(settingsFile, "GameFolder"), gameLog);
                 case "--render-samples": return Samples.Render(Next() ?? "samples");
                 case "-h" or "--help" or "/?":
-                    Console.WriteLine("""
-                        TURZX ASCT Web: der Star-Citizen-Bildschirm der ASCT Mini als Webseite fürs Tablet (gleiches Netz).
-
-                          TURZX.ASCT.Web.exe [--port 8650] [--clients 3] [--tokens 4] [--target http://127.0.0.1:2942]
-                                           [--gamelog <Game.log>] [--no-stars] [--passphrase <SC 5.0>] [--network 192.168.1.0/24]
-                          TURZX.ASCT.Web.exe --enable [<StarCitizen\LIVE>]   Telemetrie im Spiel einschalten (SC 4.10 + 5.0)
-
-                        --network: erlaubte Netze (z. B. "192.168.1.0/24, 192.168.2.0/24" oder "auto" = Netze der
-                        Netzwerkkarten). Nur private Netze; Internet-Adressen und localhost werden abgelehnt.
-                        127.0.0.1 (dieser PC selbst) darf immer.
-
-                        --enable setzt die Benutzer-Umgebungsvariable GRPC_CLIENT_SERVER_ENABLED=true (SC 4.10) und
-                        trägt server.game.telemetry.enabled = 1 in user.cfg ein (SC 5.0). Ohne Ordner: alle gefundenen.
-
-                        Tasten im Fenster: N = neuer Token, 1-9 = Token löschen, S = Netz einstellen,
-                        T = Telemetrie einschalten, P = Passphrase (SC 5.0), L = Liste, Q = Beenden
-                        """);
+                    Console.WriteLine(Localizer.T("web.help"));
                     return 0;
                 default:
-                    Console.Error.WriteLine($"Unbekannt: {args[i]} (--help zeigt alles)");
+                    Console.Error.WriteLine(Localizer.F("con.unknown_arg", args[i]));
                     return 2;
             }
         }
@@ -73,20 +61,18 @@ internal static class Program
         using var mutex = new Mutex(true, $@"Local\TURZX.SC.Web.{port}", out bool first);
         if (!first)
         {
-            Console.Error.WriteLine($"TURZX ASCT Web läuft schon auf Port {port}.");
+            Console.Error.WriteLine(Localizer.F("web.already_running", port));
             return 1;
         }
 
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         Console.Title = "TURZX ASCT Web";
-        string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TURZX.SC.Web");
         var tokens = new TokenStore(Path.Combine(folder, "tokens.json"), slotCount, maxClients);
         var lan = new LanFilter();
-        string settingsFile = Path.Combine(folder, "settings.json");
         string networkText = networkArg ?? LoadSetting(settingsFile, "Network") ?? "";
         if (!LanFilter.TryParse(networkText, out var networks, out string networkError))
         {
-            Console.Error.WriteLine($"Netz: {networkError}");
+            Console.Error.WriteLine(Localizer.F("con.net.error", networkError));
             return 2;
         }
         lan.Manual = networks;
@@ -104,7 +90,7 @@ internal static class Program
             try { await server.RunAsync(port, stop.Token); }
             catch (System.Net.Sockets.SocketException e)
             {
-                Log($"Port {port} lässt sich nicht öffnen ({e.Message}). Anderen Port mit --port wählen.");
+                Log(Localizer.F("con.port_failed", port, e.Message));
                 stop.Cancel();
             }
         });
@@ -143,31 +129,29 @@ internal static class Program
         lock (ConsoleGate)
         {
             Console.WriteLine();
-            Console.WriteLine("Erlaubte Netze eingeben, Form xxx.xxx.xxx.xxx/nn, z. B. 192.168.1.0/24 (bis zu 4, mit Komma).");
-            Console.WriteLine("Leer = Netze der Netzwerkkarten. Nur private Netze (10.x, 172.16-31.x, 192.168.x); Internet-");
-            Console.WriteLine("Adressen werden abgelehnt; 127.0.0.1 (dieser PC) darf immer. Esc = abbrechen.");
-            Console.Write("Netz: ");
+            Console.WriteLine(Localizer.T("web.net.prompt"));
+            Console.Write(Localizer.T("con.net.label") + " ");
         }
         string? text = ReadNetworkLine();
         if (text is null)
         {
-            Log("Abgebrochen, Netz bleibt wie es war.");
+            Log(Localizer.T("con.net.cancelled"));
             return;
         }
         if (!LanFilter.TryParse(text, out var networks, out string error))
         {
-            Log($"Nicht übernommen: {error}");
+            Log(Localizer.F("con.net.rejected", error));
             return;
         }
         lan.Manual = networks;
         SaveSetting(settingsFile, "Network", text.Trim());
         if (networks.Count == 0)
-            Log("Netz: automatisch (Netze der Netzwerkkarten).");
+            Log(Localizer.T("con.net.auto"));
         else
         {
-            Log("Netz eingestellt: " + string.Join(", ", networks.Select(LanFilter.Format)));
+            Log(Localizer.F("con.net.set", string.Join(", ", networks.Select(LanFilter.Format))));
             if (!lan.OwnIPv4().Any())
-                Log("Achtung: dieser PC hat selbst keine Adresse in diesem Netz – Tablets erreichen ihn so evtl. nicht.");
+                Log(Localizer.T("web.net.no_own_address"));
         }
     }
 
@@ -211,20 +195,20 @@ internal static class Program
             if (c == 'N')
             {
                 if (tokens.Create() is { } made)
-                    Log($"Neuer Token {made.Number}: {Pretty(made.Token)}  (auf dem Tablet eingeben)");
+                    Log(Localizer.F("web.token.new", made.Number, Pretty(made.Token)));
                 else
-                    Log($"Alle {tokens.SlotCount} Plätze belegt. Erst einen Token löschen (Taste 1-{tokens.SlotCount}).");
+                    Log(Localizer.F("con.token.full", tokens.SlotCount));
             }
             else if (c is >= '1' and <= '9' && c - '0' <= tokens.SlotCount)
             {
                 int number = c - '0';
                 TokenStore.SlotView view = tokens.List()[number - 1];
-                if (view.Token is null) { Log($"Platz {number} ist leer."); continue; }
-                Write($"Token {number} ({Pretty(view.Token)}) löschen? Das Tablet wird sofort abgemeldet. [J/N] ");
+                if (view.Token is null) { Log(Localizer.F("con.token.empty", number)); continue; }
+                Write(Localizer.F("web.token.delete_ask", number, Pretty(view.Token)) + " ");
                 char answer = char.ToUpperInvariant(Console.ReadKey(intercept: true).KeyChar);
-                Write(answer is 'J' or 'Y' ? "ja\n" : "nein\n");
+                Write(Localizer.T(answer is 'J' or 'Y' ? "con.yes" : "con.no") + "\n");
                 if (answer is 'J' or 'Y' && tokens.Delete(number))
-                    Log($"Token {number} gelöscht.");
+                    Log(Localizer.F("con.token.deleted", number));
             }
             else if (c == 'S')
             {
@@ -237,9 +221,14 @@ internal static class Program
                 PrintHeader(lan, port, tokens);
             else if (c == 'P')
                 EditPassphrase(gameLog);
+            else if (c == 'G')
+            {
+                ChooseLanguage(settingsFile);
+                PrintHeader(lan, port, tokens);
+            }
             else if (c is 'Q' || key.Key == ConsoleKey.Escape)
             {
-                Log("Beendet.");
+                Log(Localizer.T("con.quit"));
                 stop.Cancel();
             }
         }
@@ -254,15 +243,15 @@ internal static class Program
         {
             string state = renderer.State switch
             {
-                "ship" => renderer.Ship is { Length: > 0 } s ? $"im Schiff ({Dashboard.ShipName(s)})" : "im Schiff",
-                "foot" => "zu Fuß",
-                "menu" => "verbunden, Menü / warte auf Spawn",
-                "auth" => "Passphrase abgelehnt – Spiel neu speichern lassen oder Taste P (Optionen › Comms, FOIP …)",
-                "stale" => "verbunden, aber seit 5 s keine neuen Daten (Spiel hängt?)",
-                "nopass" => "Spiel hat noch keine Passphrase – im Spiel Game Telemetry einschalten (Optionen › Comms, FOIP …)",
-                _ => TelemetrySwitch.VariableOn() ? "offline (Spiel nicht gefunden)" : "offline (Spiel nicht gefunden – Telemetrie aus? Taste T)"
+                "ship" => renderer.Ship is { Length: > 0 } s ? Localizer.F("con.state.ship_named", Dashboard.ShipName(s)) : Localizer.T("con.state.ship"),
+                "foot" => Localizer.T("con.state.foot"),
+                "menu" => Localizer.T("con.state.menu"),
+                "auth" => Localizer.T("con.state.auth"),
+                "stale" => Localizer.T("con.state.stale"),
+                "nopass" => Localizer.T("con.state.nopass"),
+                _ => Localizer.T(TelemetrySwitch.VariableOn() ? "con.state.offline" : "con.state.offline_switch")
             };
-            if (state != last) { Log($"Star Citizen: {state}"); last = state; }
+            if (state != last) { Log(Localizer.F("con.state.line", state)); last = state; }
             if (tokens.AnyWentIdle(ref active)) PrintTokens(tokens);
         }
     }
@@ -272,21 +261,21 @@ internal static class Program
         lock (ConsoleGate)
         {
             Console.WriteLine();
-            Console.WriteLine("TURZX ASCT Web – Star-Citizen-Bildschirm fürs Tablet");
-            Console.WriteLine("ASCT = Advanced Ship & Character Telemetry. Inoffiziell, nicht von RSI/CIG. Nur im eigenen lokalen Netz benutzen: keine Portfreigabe im Router, kein öffentliches WLAN.");
-            Console.WriteLine("Auf dem Tablet (gleiches WLAN/Netz) im Browser öffnen:");
+            Console.WriteLine(Localizer.T("web.header.title"));
+            Console.WriteLine(Localizer.T("con.header.notice"));
+            Console.WriteLine(Localizer.T("web.header.open"));
             IPAddress[] own = lan.OwnIPv4().ToArray();
             foreach (IPAddress ip in own)
                 Console.WriteLine($"   http://{ip}:{port}/");
             if (own.Length == 0)
-                Console.WriteLine("   (dieser PC hat keine Adresse in einem erlaubten privaten Netz – Taste S)");
-            Console.WriteLine($"Am PC selbst: http://127.0.0.1:{port}/");
+                Console.WriteLine("   " + Localizer.T("con.header.no_address"));
+            Console.WriteLine(Localizer.F("con.header.local", port));
             var allowed = lan.Networks;
-            Console.WriteLine((lan.Manual.Count > 0 ? "Erlaubte Netze (eingestellt): " : "Erlaubte Netze (automatisch): ") +
-                (allowed.Count == 0 ? "keine" : string.Join(", ", allowed.Select(LanFilter.Format))));
-            Console.WriteLine($"Telemetrie: Umgebungsvariable {TelemetrySwitch.Variable} (SC 4.10) " +
-                (TelemetrySwitch.VariableOn() ? "an" : "aus") + ", SC 5.0 über user.cfg – Taste T prüft und schaltet ein");
-            Console.WriteLine("Tasten: N = neuer Token   1-" + tokens.SlotCount + " = Token löschen   S = Netz einstellen   T = Telemetrie einschalten   P = Passphrase (SC 5.0)   L = Liste/Adresse   Q = Beenden");
+            Console.WriteLine(Localizer.F(lan.Manual.Count > 0 ? "con.header.networks_set" : "con.header.networks_auto",
+                allowed.Count == 0 ? Localizer.T("con.header.none") : string.Join(", ", allowed.Select(LanFilter.Format))));
+            Console.WriteLine(Localizer.F("web.header.telemetry", TelemetrySwitch.Variable,
+                Localizer.T(TelemetrySwitch.VariableOn() ? "con.on" : "con.off")));
+            Console.WriteLine(Localizer.F("web.header.keys", tokens.SlotCount));
         }
         PrintTokens(tokens);
     }
@@ -296,15 +285,23 @@ internal static class Program
         lock (ConsoleGate)
         {
             IReadOnlyList<TokenStore.SlotView> list = tokens.List();
-            Console.WriteLine($"Tokens ({list.Count(v => v.Active)} von max. {tokens.MaxClients} Tablets verbunden):");
+            Console.WriteLine(Localizer.F("web.tokens.title", list.Count(v => v.Active), tokens.MaxClients));
             foreach (TokenStore.SlotView v in list)
             {
-                string text = v.Token is null ? "– frei –"
-                    : $"{Pretty(v.Token)}   " + (v.Active ? $"verbunden ({v.LastIp})"
-                        : v.Used ? $"angemeldet, gerade nicht verbunden (zuletzt {v.LastIp})" : "noch nicht benutzt");
+                string text = v.Token is null ? Localizer.T("con.tokens.free")
+                    : $"{Pretty(v.Token)}   " + (v.Active ? Localizer.F("con.tokens.connected", v.LastIp)
+                        : v.Used ? Localizer.F("con.tokens.idle", v.LastIp) : Localizer.T("con.tokens.unused"));
                 Console.WriteLine($"  [{v.Number}] {text}");
             }
         }
+    }
+
+    /// <summary>--language before everything else, so even --help is in that language (not saved by itself).</summary>
+    internal static string? LanguageArgument(string[] args)
+    {
+        for (int i = 0; i + 1 < args.Length; i++)
+            if (args[i].Equals("--language", StringComparison.OrdinalIgnoreCase)) return args[i + 1];
+        return null;
     }
 
     private static string? ReadOld(string file)

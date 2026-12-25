@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
+using TURZX.StarCitizen.Localization;
 
 namespace TURZX.StarCitizen.Web;
 
@@ -91,7 +92,7 @@ internal sealed class WebServer
             if (!lan.Allows(ip))
             {
                 // Not from the own subnet: no page, no hint, just closed.
-                log($"abgewiesen (anderes Netz): {ip}");
+                log(Localizer.F("con.log.other_network", ip));
                 return;
             }
             if (!await connections.WaitAsync(0, ct)) return;   // flooded
@@ -132,7 +133,7 @@ internal sealed class WebServer
     {
         // DNS rebinding: a web page elsewhere must not reach this server through a made-up host name.
         if (!HostOk(r.Header("host")))
-            return Text(421, "Falsche Adresse. Bitte die IP-Adresse des PCs benutzen.");
+            return Text(421, Localizer.T("web.http.wrong_host"));
 
         string? session = CookieValue(r.Header("cookie"));
         switch (r.Method, r.Path)
@@ -143,44 +144,44 @@ internal sealed class WebServer
                 return access switch
                 {
                     TokenStore.Access.Ok => File("viewer.html"),
-                    TokenStore.Access.Full => LoginPage(503, $"Es schauen schon {tokens.MaxClients} Tablets zu. Bitte später nochmal."),
+                    TokenStore.Access.Full => LoginPage(503, Localizer.F("web.http.full_login", tokens.MaxClients)),
                     _ => LoginPage(200, null)
                 };
             }
             case ("POST", "/login"):
             {
-                if (!SameOrigin(r)) return Text(403, "Abgelehnt.");
+                if (!SameOrigin(r)) return Text(403, Localizer.T("web.http.forbidden"));
                 string typed = Form(r.Body).GetValueOrDefault("token", "");
                 (TokenStore.LoginResult result, string? newSession, int slot) = tokens.Login(typed, ip);
                 switch (result)
                 {
                     case TokenStore.LoginResult.Ok:
-                        log($"Token {slot}: Tablet {ip} angemeldet");
+                        log(Localizer.F("web.log.signed_in", slot, ip));
                         return Redirect("/", $"{Cookie}={newSession}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict");
                     case TokenStore.LoginResult.Full:
-                        return LoginPage(503, $"Es schauen schon {tokens.MaxClients} Tablets zu. Bitte später nochmal.");
+                        return LoginPage(503, Localizer.F("web.http.full_login", tokens.MaxClients));
                     case TokenStore.LoginResult.Locked:
-                        log($"Anmeldung gesperrt (zu viele Fehlversuche): {ip}");
-                        return LoginPage(429, "Zu viele falsche Versuche. Bitte etwas warten.");
+                        log(Localizer.F("con.log.locked", ip));
+                        return LoginPage(429, Localizer.T("web.http.too_many"));
                     default:
-                        log($"falscher Token von {ip}");
-                        return LoginPage(401, "Token stimmt nicht.");
+                        log(Localizer.F("con.log.wrong_token", ip));
+                        return LoginPage(401, Localizer.T("web.http.wrong_token"));
                 }
             }
             case ("POST", "/logout"):
-                if (!SameOrigin(r)) return Text(403, "Abgelehnt.");
+                if (!SameOrigin(r)) return Text(403, Localizer.T("web.http.forbidden"));
                 tokens.Logout(session);
                 return Redirect("/", $"{Cookie}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict");
             case ("GET" or "HEAD", "/frame.png"):
             {
                 (TokenStore.Access access, _) = tokens.Check(session, ip);
-                if (access == TokenStore.Access.Unknown) return Text(401, "Bitte anmelden.");
-                if (access == TokenStore.Access.Full) return Text(503, "Schon genug Tablets verbunden.");
+                if (access == TokenStore.Access.Unknown) return Text(401, Localizer.T("web.http.sign_in"));
+                if (access == TokenStore.Access.Full) return Text(503, Localizer.T("web.http.full")) with { Extra = new() { ["X-ASCT-Full"] = "1" } };
                 (int width, int height) = SnapSize(r.Query.GetValueOrDefault("w"), r.Query.GetValueOrDefault("h"));
                 View view = (View)TURZX.StarCitizen.Bridge.FlexDashboard.ParsePart(r.Query.GetValueOrDefault("v"));
                 if (r.Query.GetValueOrDefault("c") == "1") view |= View.Compact;
                 (byte[] Png, string ETag)? frame = WaitForFrame(view, width, height);
-                if (frame is null) return Text(503, "Bild wird gemalt.") with { Extra = new() { ["Retry-After"] = "1" } };
+                if (frame is null) return Text(503, Localizer.T("web.http.drawing")) with { Extra = new() { ["Retry-After"] = "1" } };
                 string etag = frame.Value.ETag;
                 var extra = new Dictionary<string, string> { ["ETag"] = etag, ["Cache-Control"] = "no-cache, private" };
                 if (r.Header("if-none-match") == etag) return new Response(304, "image/png", [], extra);
@@ -189,11 +190,11 @@ internal sealed class WebServer
             case ("GET" or "HEAD", _):
             {
                 string name = r.Path.TrimStart('/');
-                if (name is "viewer.html" or "login.html" || !files.ContainsKey(name)) return Text(404, "Nicht gefunden.");
+                if (name is "viewer.html" or "login.html" || !files.ContainsKey(name)) return Text(404, Localizer.T("web.http.not_found"));
                 return File(name);
             }
             default:
-                return Text(405, "Nicht erlaubt.");
+                return Text(405, Localizer.T("web.http.not_allowed"));
         }
     }
 
@@ -273,12 +274,12 @@ internal sealed class WebServer
     }
 
     private Response File(string name) => files.TryGetValue(name, out var f)
-        ? new Response(200, f.Type, f.Body)
-        : Text(404, "Nicht gefunden.");
+        ? new Response(200, f.Type, PageText.Translate(name, f.Body))
+        : Text(404, Localizer.T("web.http.not_found"));
 
     private Response LoginPage(int status, string? message)
     {
-        string html = Encoding.UTF8.GetString(files["login.html"].Body)
+        string html = Encoding.UTF8.GetString(PageText.Translate("login.html", files["login.html"].Body))
             .Replace("{{message}}", message is null ? "" : WebUtility.HtmlEncode(message))
             .Replace("{{hidden}}", message is null ? "hidden" : "");
         return new Response(status, "text/html; charset=utf-8", Encoding.UTF8.GetBytes(html));

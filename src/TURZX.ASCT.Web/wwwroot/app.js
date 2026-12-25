@@ -9,7 +9,7 @@
   const VIEW = ["both", "ship", "player", "nav", "flight", "perf", "mission"];
   const viewSelect = document.getElementById("view");
   let view = VIEW.includes(localStorage.getItem("view")) ? localStorage.getItem("view") : "both";
-  const SHARP = ["high", "medium"], SHARP_TEXT = { high: "hoch", medium: "mittel" };
+  const SHARP = ["high", "medium"], SHARP_TEXT = { high: "{{t:web.page.sharp.high}}", medium: "{{t:web.page.sharp.medium}}" };
   let sharp = SHARP.includes(localStorage.getItem("sharp")) ? localStorage.getItem("sharp") : "high";
   let etag = "", url = "", timer = 0, failures = 0, busy = false, barTimer = 0;
 
@@ -40,8 +40,7 @@
       const response = await fetch(`/frame.png?v=${view}&w=${w}&h=${h}${compact}`, { cache: "no-cache", credentials: "same-origin" });
       if (response.status === 401) { location.reload(); return; }
       if (response.status === 503) {
-        const text = await response.text();
-        show(text.includes("Tablets") ? "Es schauen schon genug Tablets zu. Neuer Versuch gleich …" : "Bild wird vorbereitet …", !!url);
+        show(response.headers.get("X-ASCT-Full") ? "{{t:web.js.full}}" : "{{t:web.js.preparing}}", !!url);
         wait = 3000;
       } else if (response.ok) {
         failures = 0;
@@ -60,7 +59,7 @@
       }
     } catch {
       failures++;
-      if (failures >= 3) show("Keine Verbindung zum PC …", !!url);
+      if (failures >= 3) show("{{t:page.js.no_connection}}", !!url);
       wait = Math.min(10000, 1000 * failures);
     } finally {
       busy = false;
@@ -110,11 +109,11 @@
     const step = dx < 0 ? 1 : VIEW.length - 1;
     setView(VIEW[(VIEW.indexOf(view) + step) % VIEW.length]);
   }, { passive: true });
-  sharpButton.textContent = "Schärfe: " + SHARP_TEXT[sharp];
+  sharpButton.textContent = "{{t:web.page.sharp}} " + SHARP_TEXT[sharp];
   sharpButton.addEventListener("click", () => {
     sharp = SHARP[(SHARP.indexOf(sharp) + 1) % SHARP.length];
     localStorage.setItem("sharp", sharp);
-    sharpButton.textContent = "Schärfe: " + SHARP_TEXT[sharp];
+    sharpButton.textContent = "{{t:web.page.sharp}} " + SHARP_TEXT[sharp];
     again();
   });
 
@@ -129,6 +128,6 @@
   document.addEventListener("visibilitychange", wake);
   wake();
 
-  show("Verbinde …");
+  show("{{t:page.js.connecting}}");
   tick();
 })();

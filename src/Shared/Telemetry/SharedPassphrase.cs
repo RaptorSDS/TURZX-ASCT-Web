@@ -1,3 +1,5 @@
+using TURZX.StarCitizen.Localization;
+
 namespace TURZX.StarCitizen.Bridge;
 
 /// <summary>
@@ -162,22 +164,22 @@ internal static class SharedPassphrase
     public static string Status(string? gameLog, string? programValue = null)
     {
         List<(string Value, Source From)> all = Candidates(programValue, gameLog);
-        if (all.Count == 0) return "keine (Spielprofil nicht gefunden, nichts eingetragen)";
+        if (all.Count == 0) return Localizer.T("passphrase.status.none");
         (string value, Source from) = all[0];
         string where = from switch
         {
-            Source.Program => "Kommandozeile/Einstellung",
-            Source.UserCfg => "aus user.cfg",
-            Source.GameProfile => "aus dem Spielprofil",
-            Source.Saved => "eingetragen",
-            _ => $"Benutzervariable {Variable}",
+            Source.Program => Localizer.T("passphrase.source.program"),
+            Source.UserCfg => Localizer.T("passphrase.source.user_cfg"),
+            Source.GameProfile => Localizer.T("passphrase.source.game_profile"),
+            Source.Saved => Localizer.T("passphrase.source.saved"),
+            _ => Localizer.F("passphrase.source.variable", Variable),
         };
-        return $"{Masked(value)}, {where}" + (all.Count > 1 ? $" (+{all.Count - 1} Ersatz)" : "");
+        return $"{Masked(value)}, {where}" + (all.Count > 1 ? " " + Localizer.F("passphrase.status.alternatives", all.Count - 1) : "");
     }
 
     /// <summary>The first 3 characters and the length, for status lines.</summary>
-    public static string Masked(string? passphrase) => Clean(passphrase) is not { } s ? "keine"
-        : s[..Math.Min(3, s.Length)] + $"… ({s.Length} Zeichen)";
+    public static string Masked(string? passphrase) => Clean(passphrase) is not { } s ? Localizer.T("passphrase.masked.none")
+        : Localizer.F("passphrase.masked.format", s[..Math.Min(3, s.Length)], s.Length);
 }
 
 /// <summary>

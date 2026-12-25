@@ -26,7 +26,11 @@
   <ItemGroup>
     <!-- Telemetry from the bridge; network filter and tokens from ASCT Web (same rules, own token list). -->
     <Compile Include="../Shared/Telemetry/LiveTelemetry.cs;../Shared/Telemetry/TelemetryValues.cs;../Shared/Telemetry/TelemetrySwitch.cs;../Shared/Telemetry/SharedPassphrase.cs" Link="Shared/%(Filename)%(Extension)" />
-    <Compile Include="../TURZX.ASCT.Web/LanFilter.cs;../TURZX.ASCT.Web/TokenStore.cs;../TURZX.ASCT.Web/ConsoleSetup.cs" Link="Shared/%(Filename)%(Extension)" />
+    <Compile Include="../TURZX.ASCT.Web/LanFilter.cs;../TURZX.ASCT.Web/TokenStore.cs;../TURZX.ASCT.Web/ConsoleSetup.cs;../TURZX.ASCT.Web/PageText.cs" Link="Shared/%(Filename)%(Extension)" />
+    <!-- Languages: the same locales\*.ini as ASCT Web, inside the exe and as files next to it. -->
+    <Compile Include="../Shared/Localization/*.cs" Link="Shared/Localization/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../locales/*.ini" LogicalName="locales/%(Filename)%(Extension)" />
+    <None Include="../../locales/*.ini" Link="locales/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Protobuf Include="../Shared/Telemetry/Protos/sc_telemetry_v1.proto" GrpcServices="Client" Link="Protos/sc_telemetry_v1.proto" />
     <EmbeddedResource Include="wwwroot/*" LogicalName="web/%(Filename)%(Extension)" />
     <!-- The game's own action symbols from the official StarDeck plugin (CIG asset licence, see deck-icons/LICENSE.md). -->

@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Globalization;
+using TURZX.StarCitizen.Localization;
 
 namespace TURZX.StarCitizen.Bridge;
 
@@ -120,22 +121,22 @@ internal sealed partial class FlexDashboard
         string? qtState = Str(q, "qt_state");
         (string? badge, Color badgeColor) = qtState switch
         {
-            "TRAVEL" => ("QUANTUM", Accent),
-            "ALIGN" => ("AUSRICHTEN", Warn),
-            "IDLE" => ("QT BEREIT", Good),
-            "COOLDOWN" => ("ABKÜHLEN", Warn),
-            "OFF" => ("QT AUS", Dim),
+            "TRAVEL" => (Localizer.T("qt.badge.travel"), Accent),
+            "ALIGN" => (Localizer.T("qt.badge.align"), Warn),
+            "IDLE" => (Localizer.T("qt.badge.ready"), Good),
+            "COOLDOWN" => (Localizer.T("qt.badge.cooldown"), Warn),
+            "OFF" => (Localizer.T("qt.badge.off"), Dim),
             _ => (null, Dim),
         };
-        PageHeader(g, box, "NAVIGATOR", badge, badgeColor);
+        PageHeader(g, box, Localizer.T("page.nav.title"), badge, badgeColor);
         RectangleF body = Body(box);
 
         var place = new Block(
             (g, w) => 14 + 34 + (Str(v, "location_path") is null ? 0 : 16),
             (g, r) =>
             {
-                DrawText(g, "STANDORT", small, Dim, r.X, r.Y);
-                string here = Str(v, "location") ?? "unbekannt";
+                DrawText(g, Localizer.T("nav.location"), small, Dim, r.X, r.Y);
+                string here = Str(v, "location") ?? Localizer.T("nav.unknown");
                 DrawShrunk(g, here.ToUpperInvariant(), big, Str(v, "location") is null ? Dim : Text, r.X, r.Y + 12, r.Width, centre: false);
                 if (Str(v, "location_path") is { } path)
                     DrawText(g, Fit(g, path, small, r.Width), small, Dim, r.X, r.Y + 48);
@@ -143,18 +144,18 @@ internal sealed partial class FlexDashboard
         var where = new List<(string, Color)>();
         if (Str(v, "jurisdiction") is { } jur) where.Add((jur.ToUpperInvariant(), Dim));
         if (Bool(v, "armistice") is { } armistice)
-            where.Add((armistice ? "SCHUTZZONE" : "KEINE SCHUTZZONE", armistice ? Good : Dim));
-        if (Dbl(v, "crimestat") is { } cs && cs > 0) where.Add(($"CRIMESTAT {cs:0}", Bad));
+            where.Add((Localizer.T(armistice ? "nav.armistice" : "nav.no_armistice"), armistice ? Good : Dim));
+        if (Dbl(v, "crimestat") is { } cs && cs > 0) where.Add((Localizer.F("nav.crimestat", cs.ToString("0", CultureInfo.CurrentCulture)), Bad));
 
         string? dest = Str(q, "qt_dest");
-        Block target = TextBlock("QUANTUM-ZIEL", dest?.ToUpperInvariant(), title, Accent, 2,
-            ship is null ? "kein Schiff" : dimmed ? "nicht an Bord" : "kein Ziel gewählt");
+        Block target = TextBlock(Localizer.T("nav.quantum_target"), dest?.ToUpperInvariant(), title, Accent, 2,
+            ship is null ? Localizer.T("nav.no_ship") : dimmed ? Localizer.T("nav.not_on_board") : Localizer.T("nav.no_target_chosen"));
         double? eta = Dbl(q, "qt_eta");
         string arrive = eta is { } e ? DateTime.Now.AddSeconds(e).ToString("HH:mm", CultureInfo.CurrentCulture) : "-";
-        Block numbers = BigRow(("DISTANZ", Far(Dbl(q, "qt_dist")), Text), ("RESTZEIT", Duration(eta), Text), ("ANKUNFT", arrive, Accent));
+        Block numbers = BigRow((Localizer.T("nav.distance"), Far(Dbl(q, "qt_dist")), Text), (Localizer.T("dash.time_left"), Duration(eta), Text), (Localizer.T("nav.arrival"), arrive, Accent));
         (string, string)[] barList = qtState == "TRAVEL"
-            ? [("FLUG", "qt_progress"), ("QT-TANK", "qt")]
-            : [("SPOOL", "qt_spool"), ("KALIBRIERUNG", "qt_calib"), ("QT-TANK", "qt")];
+            ? [(Localizer.T("nav.flight"), "qt_progress"), (Localizer.T("nav.qt_tank"), "qt")]
+            : [(Localizer.T("nav.spool"), "qt_spool"), (Localizer.T("nav.calibration"), "qt_calib"), (Localizer.T("nav.qt_tank"), "qt")];
         Block bars = Bars(barList, q, false);
 
         if (compact)
@@ -164,14 +165,14 @@ internal sealed partial class FlexDashboard
                 (g, w) => 14 + 34,
                 (g, r) =>
                 {
-                    DrawText(g, "STANDORT", small, Dim, r.X, r.Y);
-                    string at = Str(v, "location") ?? "unbekannt";
+                    DrawText(g, Localizer.T("nav.location"), small, Dim, r.X, r.Y);
+                    string at = Str(v, "location") ?? Localizer.T("nav.unknown");
                     DrawShrunk(g, at.ToUpperInvariant(), big, Str(v, "location") is null ? Dim : Text, r.X, r.Y + 12, r.Width, centre: false);
                 });
-            Block destination = TextBlock("QUANTUM-ZIEL", dest?.ToUpperInvariant(), big, Accent, 2,
-                ship is null ? "kein Schiff" : dimmed ? "nicht an Bord" : "kein Ziel");
-            Block left = BigRow(("DISTANZ", Far(Dbl(q, "qt_dist")), Text), ("RESTZEIT", Duration(eta), Text));
-            Block progress = Bars([(qtState == "TRAVEL" ? "FLUG" : "SPOOL", qtState == "TRAVEL" ? "qt_progress" : "qt_spool")], q, false);
+            Block destination = TextBlock(Localizer.T("nav.quantum_target"), dest?.ToUpperInvariant(), big, Accent, 2,
+                ship is null ? Localizer.T("nav.no_ship") : dimmed ? Localizer.T("nav.not_on_board") : Localizer.T("nav.no_target"));
+            Block left = BigRow((Localizer.T("nav.distance"), Far(Dbl(q, "qt_dist")), Text), (Localizer.T("dash.time_left"), Duration(eta), Text));
+            Block progress = Bars([(Localizer.T(qtState == "TRAVEL" ? "nav.flight" : "nav.spool"), qtState == "TRAVEL" ? "qt_progress" : "qt_spool")], q, false);
             TwoColumns(g, body, [here, destination], [left, progress]);
             return;
         }
@@ -185,11 +186,11 @@ internal sealed partial class FlexDashboard
     {
         if (v is null)
         {
-            PageHeader(g, box, "FLUGINSTRUMENTE", null, Dim);
-            DrawCentered(g, "kein Schiff", label, Dim, box.X + box.Width / 2, box.Y + box.Height / 2);
+            PageHeader(g, box, Localizer.T("page.flight.title"), null, Dim);
+            DrawCentered(g, Localizer.T("nav.no_ship"), label, Dim, box.X + box.Width / 2, box.Y + box.Height / 2);
             return;
         }
-        string name = Dashboard.ShipName(Str(v, "ship") ?? Str(v, "ship_class") ?? "SHIP").ToUpperInvariant();
+        string name = Dashboard.ShipName(Str(v, "ship") ?? Str(v, "ship_class") ?? Localizer.T("dash.ship_fallback")).ToUpperInvariant();
         string? mode = Str(v, "mode");
         PageHeader(g, box, name, mode, mode == "SCM" ? Warn : Accent, dimmed);
         RectangleF body = Body(box);
@@ -201,9 +202,9 @@ internal sealed partial class FlexDashboard
             {
                 float tapeW = Math.Min(34, r.Width * 0.22f);
                 float tx = r.Right - tapeW;
-                Reading(g, r.X, r.Y, tx - r.X - 6, "HÖHE ÜBER NN", Distance(v, "alt") ?? "-", "", dimmed, huge);
-                Reading(g, r.X, r.Y + 56, tx - r.X - 6, "RADAR (BODEN)", Distance(v, "radar_alt") ?? "-", "", dimmed, big);
-                string? landed = Bool(v, "landed") == true ? "GELANDET" : Str(v, "gear") == "DOWN" ? "FAHRWERK AUS" : null;
+                Reading(g, r.X, r.Y, tx - r.X - 6, Localizer.T("flight.altitude_msl"), Distance(v, "alt") ?? "-", "", dimmed, huge);
+                Reading(g, r.X, r.Y + 56, tx - r.X - 6, Localizer.T("flight.radar_ground"), Distance(v, "radar_alt") ?? "-", "", dimmed, big);
+                string? landed = Bool(v, "landed") == true ? Localizer.T("flight.landed") : Str(v, "gear") == "DOWN" ? Localizer.T("flight.gear_down") : null;
                 if (landed is not null) DrawText(g, landed, chip, dimmed ? Dim : Good, r.X, r.Y + 110);
                 RadarTape(g, new RectangleF(tx, r.Y + 2, tapeW, r.Height - 4), Dbl(v, "radar_alt"), dimmed);
             });
@@ -215,8 +216,8 @@ internal sealed partial class FlexDashboard
             (g, r) => HeadingTape(g, r, Dbl(v, "heading"), dimmed));
         double? g0 = Dbl(v, "g"), gMax = Dbl(v, "g_max");
         Color gColor = dimmed ? Dim : g0 is { } gv && gMax is { } gm && gm > 0 && gv > gm * 0.85 ? Bad : Text;
-        Block misc = BigRow(("SPEED m/s", Num(v, "speed", "0"), fg), ("G", Num(v, "g", "0.0"), gColor),
-            ("ATMOSPHÄRE", Num(v, "density", "0.00"), fg));
+        Block misc = BigRow((Localizer.T("flight.speed_ms"), Num(v, "speed", "0"), fg), ("G", Num(v, "g", "0.0"), gColor),
+            (Localizer.T("flight.atmosphere"), Num(v, "density", "0.00"), fg));
 
         float ratio = body.Width / Math.Max(1, body.Height);
         if (compact)
@@ -226,10 +227,10 @@ internal sealed partial class FlexDashboard
                 (g, w) => 2 * 56,
                 (g, r) =>
                 {
-                    Reading(g, r.X, r.Y, r.Width, "HÖHE ÜBER NN", Distance(v, "alt") ?? "-", "", dimmed, huge);
+                    Reading(g, r.X, r.Y, r.Width, Localizer.T("flight.altitude_msl"), Distance(v, "alt") ?? "-", "", dimmed, huge);
                     double? agl = Dbl(v, "radar_alt");
                     Color c = dimmed || agl is null ? Dim : agl < 25 ? Bad : agl < 150 ? Warn : Text;
-                    DrawText(g, "ÜBER BODEN", small, Dim, r.X, r.Y + 56);
+                    DrawText(g, Localizer.T("flight.above_ground"), small, Dim, r.X, r.Y + 56);
                     DrawShrunk(g, Distance(v, "radar_alt") ?? "-", huge, c, r.X, r.Y + 68, r.Width, centre: false);
                 });
             if (ratio >= 1.05f) TwoColumns(g, body, [heights], [vsi]);
@@ -276,7 +277,7 @@ internal sealed partial class FlexDashboard
     /// <summary>Vertical speed: half dial, 0 at the top, climb to the right, sink to the left, square-root scale to ±300 m/s.</summary>
     private void VsiDial(Graphics g, RectangleF r, double? vsi, bool dimmed)
     {
-        DrawShrunk(g, "STEIGEN / SINKEN", small, Dim, r.X, r.Y, r.Width, centre: false);
+        DrawShrunk(g, Localizer.T("flight.climb_sink"), small, Dim, r.X, r.Y, r.Width, centre: false);
         float radius = Math.Min(r.Width / 2 - 6, r.Height - 50);
         if (radius < 20) radius = 20;
         float cx = r.X + r.Width / 2, cy = r.Y + 18 + radius;
@@ -333,7 +334,14 @@ internal sealed partial class FlexDashboard
             using (var pen = new Pen(major ? Frame : Line)) g.DrawLine(pen, x, r.Bottom, x, r.Bottom - (major ? 10 : 5));
             if (major)
             {
-                string t = d switch { 0 => "N", 90 => "O", 180 => "S", 270 => "W", _ => (d / 10).ToString(CultureInfo.InvariantCulture) };
+                string t = d switch
+                {
+                    0 => Localizer.T("flight.compass.north"),
+                    90 => Localizer.T("flight.compass.east"),
+                    180 => Localizer.T("flight.compass.south"),
+                    270 => Localizer.T("flight.compass.west"),
+                    _ => (d / 10).ToString(CultureInfo.InvariantCulture)
+                };
                 DrawCentered(g, t, chip, d % 90 == 0 ? Accent : Dim, x, r.Y + 3);
             }
         }
@@ -359,12 +367,12 @@ internal sealed partial class FlexDashboard
             fpsHistory.Enqueue(f);
             while (fpsHistory.Count > FpsHistoryLength) fpsHistory.Dequeue();
         }
-        PageHeader(g, box, "PERFORMANCE", Str(v, "game_mode")?.ToUpperInvariant(), Dim);
+        PageHeader(g, box, Localizer.T("page.perf.title"), Str(v, "game_mode")?.ToUpperInvariant(), Dim);
         RectangleF body = Body(box);
         if (fps is null)
         {
-            Column(g, body, [TextBlock("KEINE DEBUG-DATEN",
-                "Im Spiel unter Optionen › Comms, FOIP … „Game Telemetry Debug Info“ einschalten (oder in ASCT Web Taste T). Die Werte kommen dann einmal pro Sekunde.",
+            Column(g, body, [TextBlock(Localizer.T("perf.no_debug_title"),
+                Localizer.T("perf.no_debug_hint"),
                 label, Text, 5)]);
             return;
         }
@@ -373,7 +381,7 @@ internal sealed partial class FlexDashboard
         double? ping = Dbl(v, "ping");
         Color pingColor = ping is not { } p ? Dim : p < 80 ? Good : p < 150 ? Warn : Bad;
         Block top = BigRow(("FPS", Num(v, "fps", "0"), Rate(fps, 50, 30)),
-            ("SERVER", Num(v, "server_fps", "0"), Rate(Dbl(v, "server_fps"), 20, 10)),
+            (Localizer.T("perf.server"), Num(v, "server_fps", "0"), Rate(Dbl(v, "server_fps"), 20, 10)),
             ("PING ms", Num(v, "ping", "0"), pingColor));
 
         var spark = new Block(
@@ -381,18 +389,18 @@ internal sealed partial class FlexDashboard
             (g, r) => Sparkline(g, r));
 
         // Which part limits the frame rate: the slowest of main thread, render thread and GPU.
-        (string Caption, string Key)[] times = [("CPU (MAIN)", "cpu_ms"), ("RENDER", "render_ms"), ("GPU", "gpu_ms")];
+        (string Caption, string Key)[] times = [(Localizer.T("perf.cpu_main"), "cpu_ms"), (Localizer.T("perf.render"), "render_ms"), ("GPU", "gpu_ms")];
         string? limit = times.Where(t => Dbl(v, t.Key) is not null).OrderByDescending(t => Dbl(v, t.Key)).Select(t => t.Caption).FirstOrDefault();
         var timeBars = new Block(
             (g, w) => 14 + (times.Length + 1) * 26,
             (g, r) =>
             {
-                string brake = limit is null ? "" : "bremst: " + limit.Split(' ')[0];
+                string brake = limit is null ? "" : Localizer.F("perf.brake", limit.Split(' ')[0]);
                 float bw = limit is null ? 0 : g.MeasureString(brake, small).Width;
-                DrawShrunk(g, "FRAME-ZEITEN", small, Dim, r.X, r.Y, r.Width - bw - 4, centre: false);
+                DrawShrunk(g, Localizer.T("perf.frame_times"), small, Dim, r.X, r.Y, r.Width - bw - 4, centre: false);
                 if (limit is not null) DrawRight(g, brake, small, Warn, r.Right, r.Y);
                 float y = r.Y + 16;
-                foreach ((string caption, string key) in times.Append(("FRAME", "frame_ms")))
+                foreach ((string caption, string key) in times.Append((Localizer.T("perf.frame"), "frame_ms")))
                 {
                     MsBar(g, r.X, y, r.Width, caption, Dbl(v, key), caption == limit);
                     y += 26;
@@ -418,17 +426,17 @@ internal sealed partial class FlexDashboard
             });
 
         var net = new List<(string, Color)>();
-        if (Dbl(v, "loss") is { } loss) net.Add(($"VERLUST {loss.ToString("0.0", CultureInfo.CurrentCulture)} %", loss > 1 ? Bad : loss > 0 ? Warn : Dim));
-        if (Dbl(v, "net_in") is { } nin) net.Add(($"IN {nin / 1000:0} kbit/s", Dim));
-        if (Dbl(v, "net_out") is { } nout) net.Add(($"OUT {nout / 1000:0} kbit/s", Dim));
-        if (Dbl(v, "server_hitches") is { } hitches) net.Add(($"SERVER-HÄNGER {hitches:0}", hitches > 0 ? Warn : Dim));
-        if (Str(v, "shard") is { } shard) net.Add(("SHARD " + shard.ToUpperInvariant(), Dim));
+        if (Dbl(v, "loss") is { } loss) net.Add((Localizer.F("perf.loss", loss.ToString("0.0", CultureInfo.CurrentCulture)), loss > 1 ? Bad : loss > 0 ? Warn : Dim));
+        if (Dbl(v, "net_in") is { } nin) net.Add((Localizer.F("perf.in", $"{nin / 1000:0}"), Dim));
+        if (Dbl(v, "net_out") is { } nout) net.Add((Localizer.F("perf.out", $"{nout / 1000:0}"), Dim));
+        if (Dbl(v, "server_hitches") is { } hitches) net.Add((Localizer.F("perf.server_hitches", $"{hitches:0}"), hitches > 0 ? Warn : Dim));
+        if (Str(v, "shard") is { } shard) net.Add((Localizer.F("perf.shard", shard.ToUpperInvariant()), Dim));
 
         if (compact)
         {
             // Small screens: FPS, server FPS, what slows it down (CPU or GPU), video memory.
             Block fpsRow = BigRow(("FPS", Num(v, "fps", "0"), Rate(fps, 50, 30)),
-                ("SERVER", Num(v, "server_fps", "0"), Rate(Dbl(v, "server_fps"), 20, 10)));
+                (Localizer.T("perf.server"), Num(v, "server_fps", "0"), Rate(Dbl(v, "server_fps"), 20, 10)));
             (string Caption, string Key)[] two = [("CPU", "cpu_ms"), ("GPU", "gpu_ms")];
             string? slow = two.Where(t => Dbl(v, t.Key) is not null).OrderByDescending(t => Dbl(v, t.Key)).Select(t => t.Caption).FirstOrDefault();
             var cpuGpu = new Block(
@@ -466,9 +474,9 @@ internal sealed partial class FlexDashboard
     private void Sparkline(Graphics g, RectangleF r)
     {
         double[] list = fpsHistory.ToArray();
-        string stats = list.Length >= 2 ? $"min {list.Min():0}  max {list.Max():0}" : "";
+        string stats = list.Length >= 2 ? Localizer.F("perf.min_max", list.Min().ToString("0", CultureInfo.CurrentCulture), list.Max().ToString("0", CultureInfo.CurrentCulture)) : "";
         float sw = stats.Length > 0 ? g.MeasureString(stats, small).Width : 0;
-        DrawShrunk(g, "FPS 2 MIN", small, Dim, r.X, r.Y, r.Width - sw - 4, centre: false);
+        DrawShrunk(g, Localizer.T("perf.fps_2min"), small, Dim, r.X, r.Y, r.Width - sw - 4, centre: false);
         if (stats.Length > 0) DrawRight(g, stats, small, Dim, r.Right, r.Y);
         var area = new RectangleF(r.X, r.Y + 14, r.Width, r.Height - 14);
         Fill(g, Track, area.X, area.Y, area.Width, area.Height);
@@ -494,23 +502,23 @@ internal sealed partial class FlexDashboard
     {
         long done = v.TryGetValue("mission_done", out object? d) && d is long dl ? dl : 0;
         long total = v.TryGetValue("mission_total", out object? t) && t is long tl ? tl : 0;
-        PageHeader(g, box, "MISSION", total > 0 ? $"{done} / {total}" : null, done >= total && total > 0 ? Good : Accent);
+        PageHeader(g, box, Localizer.T("page.mission.title"), total > 0 ? $"{done} / {total}" : null, done >= total && total > 0 ? Good : Accent);
         RectangleF body = Body(box);
         string? mission = Str(v, "mission");
         if (mission is null)
         {
-            Column(g, body, [TextBlock("KEIN VERTRAG VERFOLGT",
-                "Im mobiGlas (Contracts) einen Vertrag als verfolgt markieren, dann erscheinen hier Ziel und Fortschritt.", label, Text, 4)]);
+            Column(g, body, [TextBlock(Localizer.T("mission.no_contract"),
+                Localizer.T("mission.no_contract_hint"), label, Text, 4)]);
             return;
         }
 
-        Block head = TextBlock("VERTRAG" + (Str(v, "mission_giver") is { } giver ? " · " + giver.ToUpperInvariant() : ""),
+        Block head = TextBlock(Localizer.T("mission.contract") + (Str(v, "mission_giver") is { } giver ? " · " + giver.ToUpperInvariant() : ""),
             mission.ToUpperInvariant(), title, Text, 3);
         Block goal = new(
             (g, w) => 14 + WrapHeight(g, Str(v, "mission_goal") ?? "-", value, w - 12, 5) + 10,
             (g, r) =>
             {
-                DrawText(g, "AKTUELLES ZIEL", small, Dim, r.X, r.Y);
+                DrawText(g, Localizer.T("mission.current_objective"), small, Dim, r.X, r.Y);
                 Fill(g, Panel, r.X, r.Y + 14, r.Width, r.Height - 14);
                 Fill(g, Accent, r.X, r.Y + 14, 3, r.Height - 14);
                 Wrap(g, Str(v, "mission_goal") ?? "-", value, Text, new RectangleF(r.X + 9, r.Y + 19, r.Width - 12, r.Height - 19), 5);
@@ -520,9 +528,9 @@ internal sealed partial class FlexDashboard
             (g, r) =>
             {
                 if (total <= 0) return;
-                string count = $"{done} von {total}";
+                string count = Localizer.F("mission.progress_count", done, total);
                 float cw = g.MeasureString(count, small).Width;
-                DrawShrunk(g, "FORTSCHRITT", small, Dim, r.X, r.Y, r.Width - cw - 4, centre: false);
+                DrawShrunk(g, Localizer.T("mission.progress"), small, Dim, r.X, r.Y, r.Width - cw - 4, centre: false);
                 DrawRight(g, count, small, Text, r.Right, r.Y);
                 int n = (int)Math.Min(total, 20);
                 float gap = n > 10 ? 2 : 4, sw = (r.Width - (n - 1) * gap) / n;
@@ -537,11 +545,11 @@ internal sealed partial class FlexDashboard
             });
         double? left = Dbl(v, "mission_left");
         Color leftColor = left is not { } l ? Dim : l < 120 ? Bad : l < 600 ? Warn : Text;
-        Block time = BigRow(("RESTZEIT", left is null ? "offen" : Duration(left), leftColor),
-            ("STANDORT", Str(v, "location") ?? "-", Text));
+        Block time = BigRow((Localizer.T("dash.time_left"), left is null ? Localizer.T("mission.open") : Duration(left), leftColor),
+            (Localizer.T("nav.location"), Str(v, "location") ?? "-", Text));
         var extra = new List<(string, Color)>();
-        if (Dbl(v, "crimestat") is { } cs && cs > 0) extra.Add(($"CRIMESTAT {cs:0}", Bad));
-        if (Bool(v, "armistice") == true) extra.Add(("SCHUTZZONE", Good));
+        if (Dbl(v, "crimestat") is { } cs && cs > 0) extra.Add((Localizer.F("nav.crimestat", cs.ToString("0", CultureInfo.CurrentCulture)), Bad));
+        if (Bool(v, "armistice") == true) extra.Add((Localizer.T("nav.armistice"), Good));
 
         if (compact)
         {
@@ -549,8 +557,8 @@ internal sealed partial class FlexDashboard
             Block name = new(
                 (g, w) => 22,
                 (g, r) => DrawText(g, Fit(g, mission.ToUpperInvariant(), value, r.Width), value, Dim, r.X, r.Y + 2));
-            Block now = TextBlock("AKTUELLES ZIEL", Str(v, "mission_goal"), title, Text, 5);
-            Block rest = BigRow(("RESTZEIT", left is null ? "offen" : Duration(left), leftColor));
+            Block now = TextBlock(Localizer.T("mission.current_objective"), Str(v, "mission_goal"), title, Text, 5);
+            Block rest = BigRow((Localizer.T("dash.time_left"), left is null ? Localizer.T("mission.open") : Duration(left), leftColor));
             TwoColumns(g, body, [name, now], [steps, rest], 0.55f);
             return;
         }

@@ -103,6 +103,8 @@ Das Fenster zeigt die Adresse(n) für das Tablet, z. B. `http://192.168.1.20:865
 | **1 – 4** | Token in diesem Platz löschen (mit J bestätigen); das Tablet ist sofort abgemeldet |
 | **S** | erlaubte Netze eingeben (siehe unten); leer = automatisch |
 | **T** | Telemetrie prüfen und einschalten (Umgebungsvariable für SC 4.10, `user.cfg` für SC 5.0) |
+| **P** | Passphrase (SC 5.0) eintragen, falls sie nicht aus dem Spielprofil gelesen wird |
+| **G** | Sprache wählen (Konsole, Webseiten und Bild; sofort, Seiten im Browser neu laden) |
 | **L** | Adresse, erlaubtes Subnetz und Token-Liste neu anzeigen |
 | **Q** / Esc / Strg+C | beenden |
 
@@ -211,6 +213,19 @@ dotnet publish src\TURZX.ASCT.Web -c Release -p:SelfContained=true -p:PublishSin
 
 Der Ordner `ships` gehört neben die EXE. Ein GitHub-Release baut beide ZIPs automatisch
 (`.github/workflows/release.yml`).
+
+## Sprachen
+
+ASCT Web und Web_IN gibt es auf **Englisch** und **Deutsch** (Konsole, Webseiten, das gezeichnete Bild, die
+Standard-Tasten von Web_IN). Die Texte stehen in `locales\en.ini`, `de.ini` und `other.ini` neben der EXE.
+
+- Branch **`main`** (die Releases) startet auf **Englisch**, Branch **`deutsch`** startet auf **Deutsch**. Das gilt
+  für Neuinstallationen: **wer das Programm schon benutzt hat, bleibt nach dem Update auf Deutsch** und sieht alles
+  wie vorher; eine andere Sprache nur mit Taste **G** oder `--language en|de|other|auto` (wird gespeichert).
+- **Weitere Sprachen** fügst du selbst hinzu: `locales\other.ini` übersetzen, `locale.name` setzen, neu starten,
+  mit **G** wählen. Gepflegt werden nur Englisch und Deutsch; andere Sprachen kann ich nicht kontrollieren, deshalb
+  werden Pull Requests mit weiteren Sprachen nicht übernommen. Details: [docs/LOCALIZATION.md](docs/LOCALIZATION.md).
+- Die Idee mit den Sprachdateien stammt aus dem Pull Request von **@sKeepers** für ASCT Mini – danke!
 
 ## Projektaufbau
 

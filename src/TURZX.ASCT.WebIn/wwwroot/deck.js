@@ -164,7 +164,7 @@
     k.addEventListener("click", async () => {
       if (b.confirm && !armed) {
         k.classList.add("armed");
-        say(`${b.label}: zum Auslösen nochmal tippen`);
+        say(`${b.label}: {{t:webin.js.confirm}}`);
         armed = setTimeout(() => { armed = 0; k.classList.remove("armed"); }, 2000);
         return;
       }
@@ -177,26 +177,26 @@
           body: "id=" + encodeURIComponent(b.id),
         });
         if (r.status === 401) { location.reload(); return; }
-        const answer = await r.json().catch(() => ({ ok: false, text: "Fehler " + r.status }));
+        const answer = await r.json().catch(() => ({ ok: false, text: "{{t:webin.js.error}} " + r.status }));
         flash(k, answer.ok ? "ok" : "err");
         say(answer.ok ? `${b.label} ✓` : `${b.label}: ${answer.text}`, answer.ok);
         if (!answer.ok && feel && navigator.vibrate) navigator.vibrate([40, 60, 40]);
         poll();
       } catch {
         flash(k, "err");
-        say("Keine Verbindung zum PC");
+        say("{{t:webin.js.no_connection}}");
       }
     });
   }
 
   const STATE = {
-    ship: (s) => s.ship ? `${s.ship}` : "Im Schiff",
-    foot: () => "Zu Fuß – Tasten wirken im Pilotensitz",
-    menu: () => "Spiel verbunden – Menü / Laden",
-    auth: () => "Passphrase falsch (am PC Taste P)",
-    offline: () => "Spiel nicht gefunden",
-    stale: () => "Keine neuen Daten – Spiel hängt?",
-    nopass: () => "Spiel hat noch keine Passphrase",
+    ship: (s) => s.ship ? `${s.ship}` : "{{t:webin.js.ship}}",
+    foot: () => "{{t:webin.js.foot}}",
+    menu: () => "{{t:webin.js.menu}}",
+    auth: () => "{{t:webin.js.auth}}",
+    offline: () => "{{t:webin.js.offline}}",
+    stale: () => "{{t:webin.js.stale}}",
+    nopass: () => "{{t:webin.js.nopass}}",
   };
 
 
@@ -303,7 +303,7 @@
       for (const id of Object.keys(keys)) if (!(id in (s.lit || {}))) keys[id].classList.remove("lit");
     } catch {
       failures++;
-      if (failures >= 3) { stateText.textContent = "Keine Verbindung zum PC …"; lamp.className = "lamp bad"; saverTick(false); }
+      if (failures >= 3) { stateText.textContent = "{{t:page.js.no_connection}}"; lamp.className = "lamp bad"; saverTick(false); }
       wait = Math.min(5000, 700 * failures);
     } finally {
       if (!document.hidden) pollTimer = setTimeout(poll, wait);
@@ -324,11 +324,11 @@
       else await document.documentElement.requestFullscreen({ navigationUI: "hide" });
     } catch { /* not allowed here */ }
   });
-  function showFeel() { feelButton.textContent = "Vibration: " + (feel ? "an" : "aus"); }
+  function showFeel() { feelButton.textContent = "{{t:webin.page.vibration}} " + (feel ? "{{t:webin.page.on}}" : "{{t:webin.page.off}}"); }
   feelButton.addEventListener("click", () => { feel = !feel; localStorage.setItem("feel", feel ? "on" : "off"); showFeel(); });
   showFeel();
   window.addEventListener("resize", layout);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
 
-  loadDeck().then(poll).catch(() => { stateText.textContent = "Keine Verbindung zum PC …"; poll(); });
+  loadDeck().then(poll).catch(() => { stateText.textContent = "{{t:page.js.no_connection}}"; poll(); });
 })();
