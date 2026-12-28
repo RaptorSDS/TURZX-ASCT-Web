@@ -132,7 +132,7 @@ internal sealed partial class Deck
     [
         "power", "ready", "engines", "shields", "weapons", "gear", "nav", "scm", "guns", "mining", "salvage",
         "quantum", "scan", "refuel", "flight", "lights", "doors", "lock", "nightvision", "ping", "decouple",
-        "gsafe", "esp", "vtol", "transform", "eject", "exit", "atc", "dock", "hail", "hud", "dot"
+        "gsafe", "esp", "vtol", "transform", "eject", "exit", "atc", "dock", "hail", "hud", "helmet", "dot"
     ];
 
     /// <summary>States from the telemetry that can light a button.</summary>
@@ -157,7 +157,8 @@ internal sealed partial class Deck
         _ => null,
     };
 
-    /// <summary>Default: top row power, bottom row modes, as asked for (Energie + NAV/SCM/Waffen/Bergbau/Bergung/Landung).
+    /// <summary>Default: top row power, middle row modes (NAV/SCM/Waffen/Bergbau/Bergung/Landung), bottom row
+    /// light, night vision, cruise, limiter, gimbals, helmet (6 x 3 since Dec 28).
     /// Labels in the language at the time buttons.json is first written; the file then keeps them.</summary>
     public static Deck Default() => new()
     {
@@ -178,6 +179,15 @@ internal sealed partial class Deck
                 new() { Label = Localizer.T("webin.button.mining"), Icon = "mining", Action = "v_set_mining_mode", Lit = "mode" },
                 new() { Label = Localizer.T("webin.button.salvage"), Icon = "salvage", Action = "v_set_salvage_mode", Lit = "mode" },
                 new() { Label = Localizer.T("webin.button.atc"), Icon = "atc", Action = "v_atc_request" },
+            ],
+            [
+                // Third row (Tobias, Dec 28): light, night vision, cruise (sticky throttle), limiter, gimbals, helmet.
+                new() { Label = Localizer.T("webin.button.light"), Icon = "lights", Action = "toggle_flashlight" },
+                new() { Label = Localizer.T("webin.button.nightvision"), Icon = "nightvision", Action = "v_light_amplification_toggle", Lit = "nightvision" },
+                new() { Label = Localizer.T("webin.button.cruise"), Icon = "flight", Action = "v_ifcs_throttle_swap_mode", Lit = "cruise" },
+                new() { Label = Localizer.T("webin.button.limiter"), Icon = "decouple", Action = "v_ifcs_speed_limiter_toggle", Lit = "limiter" },
+                new() { Label = Localizer.T("webin.button.gimbals"), Icon = "scm", Action = "v_weapon_gimbals_state_toggle", Lit = "gimbals" },
+                new() { Label = Localizer.T("webin.button.helmet"), Icon = "helmet", Action = "toggleEquipHelmet" },
             ],
         ]
     };

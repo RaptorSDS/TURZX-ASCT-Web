@@ -166,8 +166,8 @@ Vorschaubilder in allen Größen: `TURZX.ASCT.Web.exe --render-samples <Ordner>`
 ## ASCT Web_IN (RC)
 
 `TURZX.ASCT.WebIn.exe` (im selben Release-Zip) zeigt auf Handy oder Tablet 1–3 Reihen mit bis zu 6 Tasten
-(Standard 2 × 6: Schiff Strom, Flugbereit, Triebwerke, Schilde, Türen, Fahrwerk / NAV, SCM, Waffen, Bergbau,
-Bergung, Landung). Ein Tipp löst die Aktion im Spiel aus (`TriggerGameAction`, ab SC 5.0); Lämpchen zeigen den
+(Standard 3 × 6: Schiff Strom, Flugbereit, Triebwerke, Schilde, Türen, Fahrwerk / NAV, SCM, Waffen, Bergbau,
+Bergung, Landung / Licht, Nachtsicht, Tempomat, Begrenzer, Gimbal, Helm). Ein Tipp löst die Aktion im Spiel aus (`TriggerGameAction`, ab SC 5.0); Lämpchen zeigen den
 echten Zustand aus der Telemetrie. Port 8651, eigene Tokens (max. 2 Geräte), gleiche Netzregeln wie ASCT Web.
 
 - Im Spiel zusätzlich **„Game Telemetry Actions“** einschalten (oder Taste **T** in Web_IN, schreibt
