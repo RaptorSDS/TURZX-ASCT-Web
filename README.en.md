@@ -169,8 +169,8 @@ Preview pictures in all sizes: `TURZX.ASCT.Web.exe --render-samples <folder>` dr
 ## ASCT Web_IN (RC)
 
 `TURZX.ASCT.WebIn.exe` (in the same release zip) shows 1–3 rows of up to 6 buttons on a phone or tablet
-(default 2 × 6: ship power, flight ready, engines, shields, doors, landing gear / NAV, SCM, guns, mining, salvage,
-quantum). A tap triggers the action in the game (`TriggerGameAction`, SC 5.0 and later); lamps show the real
+(default 3 × 6: ship power, flight ready, engines, shields, doors, landing gear / NAV, SCM, guns, mining, salvage,
+landing / light, night vision, cruise, limiter, gimbals, helmet). A tap triggers the action in the game (`TriggerGameAction`, SC 5.0 and later); lamps show the real
 state from the telemetry. Port 8651, own tokens (max. 2 devices), same network rules as ASCT Web.
 
 - In the game also turn on **"Game Telemetry Actions"** (or key **T** in Web_IN, writes
