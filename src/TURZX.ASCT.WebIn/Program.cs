@@ -66,7 +66,7 @@ internal static partial class Program
         }
 
         Console.OutputEncoding = System.Text.Encoding.UTF8;
-        if (OperatingSystem.IsWindows()) Console.Title = "TURZX ASCT Web_IN (RC)";
+        if (OperatingSystem.IsWindows()) Console.Title = $"TURZX ASCT Web_IN {typeof(Program).Assembly.GetName().Version?.ToString(3)} (RC)";
         var tokens = new TokenStore(Path.Combine(Folder, "tokens.json"), slotCount, maxClients);
         var lan = new LanFilter();
         string networkText = networkArg ?? LoadSetting(settingsFile, "Network") ?? "";

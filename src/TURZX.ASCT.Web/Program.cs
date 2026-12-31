@@ -66,7 +66,7 @@ internal static class Program
         }
 
         Console.OutputEncoding = System.Text.Encoding.UTF8;
-        Console.Title = "TURZX ASCT Web";
+        Console.Title = $"TURZX ASCT Web {typeof(Program).Assembly.GetName().Version?.ToString(3)}";
         var tokens = new TokenStore(Path.Combine(folder, "tokens.json"), slotCount, maxClients);
         var lan = new LanFilter();
         string networkText = networkArg ?? LoadSetting(settingsFile, "Network") ?? "";
